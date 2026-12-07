@@ -6,7 +6,9 @@ A responsive implementation of the supplied CSA designs. Plain HTML, CSS, and Ja
 
 Open [CSA](https://ecastillo-productdesigner.github.io/CSA/). Changes pushed to `main` automatically deploy the `dist` folder through GitHub Pages.
 
-The site opens with a demo password screen. Access lasts for the current tab session, including refreshes. Choose **Log Out** in the profile menu to end the demo session and require the password again. This browser-only gate is bypassable and does not protect the public repository, source files, or assets. It is only intended for casual demo sharing. The password digest is configured in `dist/demo-access.js`; no password is sent to a server.
+**[Open the live CSA Design System](https://ecastillo-productdesigner.github.io/CSA/design-system/index.html)** — colors, typography, components, and downloadable PDF and Word guides.
+
+The CSA prototype opens with a demo password screen. Access lasts for the current tab session, including refreshes. Choose **Log Out** in the profile menu to end the demo session and require the password again. This browser-only gate is bypassable and does not protect the public repository, source files, or assets. It is only intended for casual demo sharing. The password digest is configured in `dist/demo-access.js`; no password is sent to a server.
 
 ## Run locally
 

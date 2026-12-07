@@ -46,7 +46,7 @@ export function initializeDemoAccess({
     visibility.textContent = 'Show';
     visibility.setAttribute('aria-label', 'Show password');
     visibility.setAttribute('aria-pressed', 'false');
-    document.querySelector(focusSelector).focus();
+    document.querySelector(focusSelector).focus({ preventScroll: true });
     if (restoreFragment && window.location.hash) {
       try {
         document.getElementById(decodeURIComponent(window.location.hash.slice(1)))?.scrollIntoView();

@@ -1,4 +1,4 @@
-import { initializeDemoAccess } from '../demo-access-controller.js?v=20261207-design-system-access';
+import { initializeDemoAccess } from '../demo-access-controller.js?v=20261207-design-system-access-2';
 
 initializeDemoAccess({
   contentSelector: '#design-system-app',

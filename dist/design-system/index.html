@@ -13,16 +13,39 @@
   <link rel="stylesheet" href="tokens.css?v=20261120-panel-recalculation">
   <link rel="stylesheet" href="../styles.css?v=20261124-closable-tabs">
   <link rel="stylesheet" href="guide.css?v=20261124-closable-tabs-empty">
-  <script src="guide.js?v=20261124-closable-tabs-empty" type="module"></script>
+  <script src="access.js?v=20261207-design-system-access" type="module"></script>
 </head>
 <body class="ds-page">
+    <section class="demo-access" id="demo-access" aria-labelledby="demo-access-title" role="main">
+      <div class="demo-access-card">
+        <span class="demo-access-brand">CSA</span>
+        <h1 id="demo-access-title">Sign in to continue</h1>
+        <form id="demo-access-form">
+          <label class="field-label" for="demo-password">Password</label>
+          <div class="demo-password-field">
+            <input id="demo-password" name="password" type="password" autocomplete="current-password" aria-describedby="demo-password-error" required autofocus>
+            <button id="demo-password-visibility" type="button" aria-label="Show password" aria-pressed="false">Show</button>
+          </div>
+          <p class="form-error" id="demo-password-error" role="alert" hidden></p>
+          <aside class="demo-access-info" aria-label="Demo access information">
+            <p class="demo-access-info-title">Demo access</p>
+            <p>Use the demo password to continue. Contact your CSA administrator if you need access.</p>
+          </aside>
+          <footer class="demo-access-footer">McClatchy Content Scaling Agent<br>Powered by Prototype</footer>
+          <button class="demo-access-submit" id="demo-access-submit" type="submit">Open Design System</button>
+        </form>
+        <noscript><p class="form-error">Enable JavaScript to open this demo.</p></noscript>
+      </div>
+    </section>
+
+  <div id="design-system-app" hidden inert>
   <a class="ds-skip" href="#overview">Skip to reference</a>
   <header class="ds-header">
     <a class="ds-brand" href="../">CSA <span>Design system</span></a>
     <nav aria-label="Design system sections"><a href="#foundations">Foundations</a><a href="#colors">Colors</a><a href="#typography">Typography</a><a href="#iconography">Icons</a><a href="#spacing">Spacing</a><a href="#animations">Animations</a><a href="#buttons">Buttons</a><a href="#components">Components</a><a href="#content-microcopy">Content &amp; Microcopy</a><a href="#tokens">Tokens</a><a href="#handoff">Handoff</a></nav>
     <span class="ds-version">v1.0</span>
   </header>
-  <main class="ds-main">
+  <main class="ds-main" id="design-system-main" tabindex="-1">
     <section class="ds-hero" id="overview" aria-label="Design system overview">
       <p class="ds-eyebrow">THE CSA REFERENCE · DECEMBER 2026</p>
       <p class="ds-lead">The colors, type, spacing, components, and writing guidance behind CSA. Extracted from the product and connected to its stylesheets.</p>
@@ -470,5 +493,6 @@
     </dialog>
   <div class="project-card-menu output-card-menu" id="ds-content-menu" role="menu" aria-label="Example content actions" hidden><button class="project-card-menu-item project-card-delete output-card-delete" id="ds-content-delete" type="button" role="menuitem"><span class="material-symbols-outlined" aria-hidden="true">delete</span><span>Delete</span></button></div>
   <div class="toast" id="ds-toast" role="status" aria-live="polite" aria-atomic="true" hidden><span class="toast-message" id="ds-toast-message"></span><button class="toast-action" id="ds-toast-action" type="button" aria-label="Undo" title="Undo" hidden><span class="material-symbols-outlined" data-icon-fill="1" aria-hidden="true">undo</span></button></div>
+  </div>
 </body>
 </html>

@@ -8,7 +8,7 @@ Open [CSA](https://ecastillo-productdesigner.github.io/CSA/). Changes pushed to 
 
 **[Open the live CSA Design System](https://ecastillo-productdesigner.github.io/CSA/design-system/index.html)** — colors, typography, components, and downloadable PDF and Word guides.
 
-The CSA prototype opens with a demo password screen. Access lasts for the current tab session, including refreshes. Choose **Log Out** in the profile menu to end the demo session and require the password again. This browser-only gate is bypassable and does not protect the public repository, source files, or assets. It is only intended for casual demo sharing. The password digest is configured in `dist/demo-access.js`; no password is sent to a server.
+The CSA prototype and design-system page use the same demo password screen. Access is shared when navigating between them in the same tab and lasts for that tab session, including refreshes. Choose **Log Out** in the profile menu to end the demo session and require the password again. This browser-only gate is bypassable and does not protect the public repository, source files, or assets. It is only intended for casual demo sharing. The password digest is configured in `dist/demo-access-controller.js`; no password is sent to a server.
 
 ## Run locally
 
@@ -56,7 +56,9 @@ The result portrait uses the user's supplied `Frame 109.png` as a local CSS imag
 ## Files
 
 - `dist/index.html` — page structure and dialogs
-- `dist/demo-access.js` — browser-only demo password screen and tab session
+- `dist/demo-access.js` — workspace sign-in entry point
+- `dist/demo-access-controller.js` — shared browser-only demo password screen and tab session
+- `dist/design-system/access.js` — design-system sign-in entry point
 - `dist/styles.css` — generated layout and responsive styles; edit the sources in `styles/`
 - `dist/app.js` — browser interactions and project storage
 - `dist/documents.js` — browser-local original document storage and downloads

@@ -49,8 +49,9 @@ export function createAudienceSimilarityDialog({ host = document.body, id = 'aud
   status.setAttribute('aria-live', 'polite');
   body.append(strip, results, status);
   const footer = node('div', 'dialog-footer audience-similarity-dialog-footer');
+  const recalculate = button('secondary-button audience-similarity-recalculate', 'Recalculate');
   const done = button('primary-button', 'Done');
-  footer.append(done);
+  footer.append(recalculate, done);
   const editorHost = node('div', 'audience-similarity-editor-host');
   editorHost.hidden = true;
   dialog.append(header, body, editorHost, footer);
@@ -356,6 +357,18 @@ export function createAudienceSimilarityDialog({ host = document.body, id = 'aud
   view.addEventListener?.('pagehide', handlePageHide);
   dismiss.addEventListener('click', close);
   done.addEventListener('click', close);
+  recalculate.addEventListener('click', () => {
+    if (destroyed || !dialog.open || editingDraft || pendingRecalculation || !referenceDraft) return;
+    pendingRecalculation = {
+      draftIds: cards.map(({ draft }) => draft.id),
+      sourceDraft: drafts.find(draft => draft.isSimilaritySource) || null,
+      referenceId: referenceDraft.id,
+      focusOrigin: 'recalculate',
+      scrollLeft: pairs.scrollLeft,
+      scrollTop: body.scrollTop,
+    };
+    close();
+  });
   dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
   dialog.addEventListener('close', () => {
     const recalculation = pendingRecalculation;
@@ -426,7 +439,9 @@ export function createAudienceSimilarityDialog({ host = document.body, id = 'aud
       renderResults();
       dialog.showModal();
       observeEdges();
-      const focusTarget = focusOrigin === 'row' ? rowEditButtons.get(focusDraftId) : focusOrigin === 'card' ? cards.find(card => card.draft.id === focusDraftId)?.edit : null;
+      const focusTarget = focusOrigin === 'recalculate' ? recalculate
+        : focusOrigin === 'row' ? rowEditButtons.get(focusDraftId)
+        : focusOrigin === 'card' ? cards.find(card => card.draft.id === focusDraftId)?.edit : null;
       (focusTarget || dismiss).focus({ preventScroll: true });
       pairs.scrollLeft = Number.isFinite(scrollLeft) ? Math.max(0, scrollLeft) : 0;
       body.scrollTop = Number.isFinite(scrollTop) ? Math.max(0, scrollTop) : 0;

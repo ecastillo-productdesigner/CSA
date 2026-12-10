@@ -111,7 +111,7 @@ function setup(t, options = {}) {
     controller, dialog, pairs, strip: cls(dialog, 'audience-similarity-card-strip'),
     results, comparisons, comparison, reference: cls(dialog, 'audience-similarity-reference'), status: cls(dialog, 'audience-similarity-status'),
     metric: (key, comparisonId) => { const scope = comparisonId ? comparison(comparisonId) : results; return scope && find(scope, node => node.dataset.metric === key); },
-    dismiss: cls(dialog, 'icon-button'), done: cls(dialog, 'primary-button'),
+    dismiss: cls(dialog, 'icon-button'), done: cls(dialog, 'primary-button'), recalculate: cls(dialog, 'audience-similarity-recalculate'),
     body: cls(dialog, 'audience-similarity-body'), footer: cls(dialog, 'audience-similarity-dialog-footer'),
     editorHost: cls(dialog, 'audience-similarity-editor-host'), editors, editor: () => editors.at(-1),
     recalculations, handoffStates, resume: (payload, request = recalculations.at(-1)) => controller.open({ ...payload, ...request }),
@@ -1182,4 +1182,61 @@ test('each card average equals the Overall column including the first Source Dra
     assert.equal(summary.comparisonCount, rows.length);
     assert.equal(summary.includesSourceDraft, true);
   }
+});
+
+
+test('Recalculate is secondary beside Done and refreshes without editing while preserving reference, scroll and focus', t => {
+  let saved = 0;
+  const ui = setup(t, { onSaveDraft() { saved++; return true; } });
+  const selected = groups().slice(0, 1);
+  const sourceDraft = { ...draft('source'), isSimilaritySource: true };
+  const before = structuredClone({ selected, sourceDraft });
+  const opener = document.createElement('button');
+  ui.controller.open({ groups: selected, sourceDraft, opener });
+  assert.equal(ui.recalculate.tagName, 'button');
+  assert.equal(ui.recalculate.type, 'button');
+  assert.equal(ui.recalculate.textContent, 'Recalculate');
+  assert.equal(cls(ui.recalculate, 'secondary-button'), ui.recalculate);
+  assert.deepEqual(ui.footer.children, [ui.recalculate, ui.done]);
+  ui.field('c').fire('click');
+  ui.pairs.scrollLeft = 180;
+  ui.body.scrollTop = 90;
+  ui.dialog.deferClose = true;
+  ui.recalculate.focus();
+  ui.recalculate.fire('click');
+  ui.recalculate.fire('click');
+  assert.equal(ui.controller.isOpen, false);
+  assert.equal(ui.recalculations.length, 0, 'Loading waits for native close cleanup');
+  assert.equal(saved, 0);
+  assert.equal(ui.editors.length, 0);
+  ui.dialog.flushClose();
+  assert.deepEqual(ui.recalculations, [{
+    draftIds: ['a', 'b', 'c'], sourceDraft, referenceId: 'c',
+    focusOrigin: 'recalculate', scrollLeft: 180, scrollTop: 90,
+  }]);
+  assert.deepEqual(ui.handoffStates, [{ open: false, cards: 0, rows: 0, editorDestroyed: undefined, focus: opener }]);
+  assert.deepEqual({ selected, sourceDraft }, before, 'Manual recalculation does not mutate draft content');
+  assert.equal(ui.resume({ groups: selected, sourceDraft, opener }), true);
+  assert.deepEqual(ui.selectedIds(), ['c']);
+  assert.equal(ui.pairs.scrollLeft, 180);
+  assert.equal(ui.body.scrollTop, 90);
+  assert.equal(document.activeElement, ui.recalculate);
+  assert.equal(ui.recalculations.length, 1);
+});
+
+test('Recalculate cannot bypass the draft editor or start from a closed popup', t => {
+  const ui = setup(t);
+  ui.recalculate.fire('click');
+  assert.equal(ui.recalculations.length, 0);
+  ui.controller.open({ groups: groups().slice(0, 1) });
+  ui.edit('b').fire('click');
+  assert.equal(ui.footer.hidden, true);
+  ui.recalculate.fire('click');
+  assert.equal(ui.recalculations.length, 0);
+  assert.equal(ui.dialog.dataset.view, 'editor');
+  assert.equal(ui.controller.isOpen, true);
+  ui.editor().onBack();
+  ui.done.fire('click');
+  ui.recalculate.fire('click');
+  assert.equal(ui.recalculations.length, 0, 'Done and closed-state clicks never recalculate');
 });

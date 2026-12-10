@@ -1771,4 +1771,3 @@ body:has(.editorial-plan-review-dialog[open]) { overflow: hidden; }
 .project-settings-fields > form { flex-shrink: 0; }
 .project-distribution-form { min-width: 0; }
 .project-distribution-form .project-keywords-save { justify-content: center; }
-.project-distribution-help { margin-top: var(--csa-foundation-space-10); margin-bottom: 0; }

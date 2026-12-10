@@ -1772,7 +1772,6 @@ body:has(.editorial-plan-review-dialog[open]) { overflow: hidden; }
 .project-settings-fields > form { flex-shrink: 0; }
 .project-distribution-form { min-width: 0; }
 .project-distribution-form .project-keywords-save { justify-content: center; }
-.project-distribution-help { margin-top: var(--csa-foundation-space-10); margin-bottom: 0; }
 
 /* Audience Similarity: shared draft comparison dialog and Drafted footer. */
 .audience-similarity-footer { margin-top: auto; padding-top: var(--csa-foundation-space-24); }

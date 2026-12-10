@@ -4,7 +4,7 @@ import { createKeywordsField } from './keywords-field.js?v=20261210-project-sett
 import { createCmsPreviewRecord, readCmsPreviewRecord, saveCmsPreviewRecord, cmsPreviewUrl } from './cms-preview-model.js?v=20261210-export-options';
 import { createAudienceSimilarityLoading } from './audience-similarity-loading.js?v=20261123-editor-shimmer';
 import { prepareAudienceSimilarities } from './audience-similarity-summary.js?v=20261123-score-first';
-import { createAudienceSimilarityDialog } from './audience-similarity-dialog.js?v=20261123-score-first';
+import { createAudienceSimilarityDialog } from './audience-similarity-dialog.js?v=20261210-similarity-recalculate';
 import { buildEditorialPlans, applyEditorialPlan } from './editorial-plans.js?v=20261119-trend-hunter';
 import { createEditorialPlanReview } from './editorial-plan-review.js?v=20261119-plan-scroll';
 import { INITIAL_DRAFT_WORD_LIMIT, requestedEditorialWordCount } from './editorial-word-count.js?v=20261111-word-count-notice';
@@ -472,14 +472,14 @@ function viewAudienceSimilarities(outputId, opener) {
 }
 
 function startAudienceSimilarity(request = {}) {
-  if (audienceSimilarityLoading.isRunning || !request.editedDraft || !Array.isArray(request.draftIds)) return;
+  if (audienceSimilarityLoading.isRunning || !Array.isArray(request.draftIds)) return;
   const project = projects.find(entry => entry.id === activeProjectId && !entry.deletedAt && !entry.archivedAt);
   if (!project || project.outputProcessing || outputViews.get(project.id) !== 'created') return;
-  if (!projectOutputs(project).includes(request.editedDraft)) return;
+  if (request.editedDraft && !projectOutputs(project).includes(request.editedDraft)) return;
   richEditor.flush();
   const prepared = prepareAudienceSimilarities(project);
   const draftIds = prepared.drafts.map(draft => draft.id);
-  if (!draftIds.includes(request.editedDraft.id)) {
+  if (request.editedDraft && !draftIds.includes(request.editedDraft.id)) {
     notify('Changes saved. This draft needs body text to compare similarities');
     return;
   }

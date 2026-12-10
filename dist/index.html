@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap">
     <link rel="stylesheet" href="./design-system/tokens.css?v=20261123-score-first">
     <link rel="stylesheet" href="./styles.css?v=20261210-project-settings-fields">
-    <script src="./demo-access.js?v=20261210-project-settings-fields" type="module"></script>
+    <script src="./demo-access.js?v=20261210-similarity-recalculate" type="module"></script>
   </head>
   <body>
     <section class="demo-access" id="demo-access" aria-labelledby="demo-access-title" role="main">
@@ -76,9 +76,9 @@
       <form class="project-distribution-form" id="project-distribution-form" novalidate>
         <div class="send-metadata-field" data-label="Distribution role" data-placeholder="Not set">
           <label class="composer-field-label" for="project-distribution-role-trigger">Distribution Role <span class="send-metadata-optional">(optional)</span></label>
+          <p class="project-keywords-help" id="project-distribution-help">Used as the default when exporting drafts in this project.</p>
           <select id="project-distribution-role" aria-label="Distribution role" aria-describedby="project-distribution-help project-distribution-error" hidden><option value="">Not set</option><option>Deep Explainer</option><option>Bridge</option><option>API</option><option>None</option></select>
         </div>
-        <p class="project-keywords-help project-distribution-help" id="project-distribution-help">Used as the default when exporting drafts in this project.</p>
         <p class="keywords-error" id="project-distribution-error" role="alert" hidden></p>
         <button class="primary-button project-keywords-save" id="project-distribution-save" type="submit" disabled>Save Distribution Role</button>
       </form>

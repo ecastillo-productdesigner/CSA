@@ -1,6 +1,6 @@
 import { prepareAudienceSimilarities } from '../audience-similarity-summary.js?v=20261123-score-first';
 import { createOutputBadges, createOutputSimilarityFooter } from '../outputs.js?v=20261123-score-first';
-import { createAudienceSimilarityDialog } from '../audience-similarity-dialog.js?v=20261123-score-first';
+import { createAudienceSimilarityDialog } from '../audience-similarity-dialog.js?v=20261210-similarity-recalculate';
 import { createAudienceSimilarityLoading } from '../audience-similarity-loading.js?v=20261123-score-first';
 
 // Isolated fictional records. The production model computes these comparisons;
@@ -128,7 +128,7 @@ export function mountAudienceSimilaritySpecimen(root) {
   }
 
   // Initial results are already prepared with the drafts. The existing timed
-  // loading treatment is reserved for an explicit recalculation after editing.
+  // loading treatment is reserved for an explicit recalculation or a saved edit.
   function recalculate(request = {}) {
     if (loading?.isRunning || !prepared.group
       || (request.editedDraft && !project.outputs.includes(request.editedDraft))) return false;

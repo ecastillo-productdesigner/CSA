@@ -5,5 +5,5 @@ initializeDemoAccess({
   focusSelector: '#design-system-main',
   openError: 'Couldn’t open the design system. Refresh the page and try again.',
   restoreFragment: true,
-  loadPage: () => import('./guide.js?v=20261210-project-settings-fields'),
+  loadPage: () => import('./guide.js?v=20261210-similarity-recalculate'),
 });

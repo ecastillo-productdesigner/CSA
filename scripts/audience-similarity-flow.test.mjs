@@ -361,3 +361,68 @@ test('rerendering the Content panel clears the main editor shimmer and cancels p
   assert.equal(ui.complete(), false);
   assert.equal(ui.calls.opened.length, 0);
 });
+
+
+for (const mobile of [false, true]) {
+  test(`manual Recalculate reuses card and main editor shimmer on ${mobile ? 'mobile' : 'desktop'} without requiring an edit`, () => {
+    let flushCount = 0;
+    const ui = setup({ outputs: [draft('one'), draft('two'), draft('three')], mobile,
+      onFlush(project) { project.outputs[0].draftText = ++flushCount === 1 ? 'Current content before recalculation.' : 'Final content from the main article editor.'; },
+    });
+    ui.project.selectedOutputId = 'one';
+    ui.project.sourceDraft = { title: 'Original article', draftText: 'Original school proposal reporting.' };
+    const request = { draftIds: ['one', 'two', 'three'], referenceId: 'three', focusOrigin: 'recalculate', scrollLeft: 140, scrollTop: 180 };
+    ui.recalculate(request);
+    ui.recalculate(request);
+    assert.equal(ui.calls.batches.length, 1, 'Repeated activation cannot create a second loading batch');
+    assert.equal(ui.calls.opened.length, 0);
+    assert.equal(ui.loading.isRunning, true);
+    assert.deepEqual(ui.calls.editorBusy, [true]);
+    assert.deepEqual(Array.from(ui.calls.batches[0].items), ui.items);
+    assert.deepEqual(ui.calls.contentCollapsed, [false]);
+    assert.deepEqual(ui.calls.rails, mobile ? ['variants'] : []);
+    assert.equal(ui.calls.saved, 0);
+    assert.deepEqual(ui.calls.editorOpened, []);
+    ui.complete();
+    assert.deepEqual(ui.calls.editorBusy, [true, false], 'Main editor shimmer clears before reopening results');
+    assert.equal(ui.calls.opened.length, 1);
+    const restored = ui.calls.opened[0];
+    assert.equal(restored.referenceId, 'three');
+    assert.equal(restored.focusOrigin, 'recalculate');
+    assert.equal(restored.scrollLeft, 140);
+    assert.equal(restored.scrollTop, 180);
+    assert.equal(Object.hasOwn(restored, 'editedDraft'), false);
+    assert.deepEqual(restored.groups[0].drafts.map(item => item.id), ['one', 'two', 'three']);
+    assert.equal(restored.groups[0].drafts[0].draftText, 'Final content from the main article editor.');
+    assert.equal(restored.comparisonResults, ui.calls.prepared.at(-1).comparisons);
+    assert.equal(restored.sourceDraft, ui.calls.prepared.at(-1).sourceDraft);
+    assert.equal(restored.opener, ui.links[2]);
+    assert.equal(ui.project.selectedOutputId, 'one', 'Comparison reference does not change the article editor selection');
+    assert.equal(ui.calls.flushed, 2);
+    assert.deepEqual(ui.calls.notifications, []);
+  });
+}
+
+test('manual recalculation retains draft-set guards and never reopens a different project', () => {
+  for (const request of [
+    { referenceId: 'one' },
+    { draftIds: ['one'], referenceId: 'one' },
+    { draftIds: ['two', 'one'], referenceId: 'one' },
+    { draftIds: ['one', 'missing'], referenceId: 'one' },
+    { draftIds: ['one', 'two'], referenceId: 'missing' },
+  ]) {
+    const ui = setup();
+    ui.recalculate(request);
+    assert.equal(ui.loading.isRunning, false);
+    assert.equal(ui.calls.batches.length, 0);
+    assert.deepEqual(ui.calls.editorBusy, []);
+    assert.deepEqual(ui.calls.notifications, []);
+  }
+  const ui = setup();
+  ui.recalculate({ draftIds: ['one', 'two'], referenceId: 'two', focusOrigin: 'recalculate' });
+  assert.equal(ui.loading.isRunning, true);
+  ui.context.activeProjectId = 'another-project';
+  ui.complete();
+  assert.equal(ui.calls.opened.length, 0);
+  assert.deepEqual(ui.calls.editorBusy, [true, false]);
+});

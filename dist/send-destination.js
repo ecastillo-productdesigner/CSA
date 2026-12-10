@@ -1,3 +1,4 @@
+import { normalizeCmsExportMetadata } from './cms-export-metadata.js?v=20261210-export-options';
 import { createIcon } from './icons.js?v=20261026-drafting-card-size';
 import { tokenNumber } from './design-system/runtime.js?v=20261026-drafting-card-size';
 import { bindTapActivation } from './tap-activation.js?v=20261026-drafting-card-size';
@@ -15,7 +16,7 @@ const validTarget = target => Boolean(target && typeof target.projectId === 'str
 const sameTarget = (first, second) => validTarget(first) && validTarget(second)
   && first.projectId === second.projectId && first.outputId === second.outputId;
 
-export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
+export function createSendDestinationDialog({ getTarget, onSend, onSent, refreshDropdowns = () => {}, closeDropdowns = () => {} }) {
   const dialog = document.querySelector('#send-destination-dialog');
   const form = document.querySelector('#send-destination-form');
   const site = document.querySelector('#send-destination-site');
@@ -27,6 +28,8 @@ export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
   const cancel = document.querySelector('#send-destination-cancel');
   const confirm = document.querySelector('#send-destination-confirm');
   const error = document.querySelector('#send-destination-error');
+  const distributionRole = document.querySelector('#send-destination-distribution-role');
+  const contentType = document.querySelector('#send-destination-content-type');
   let active = null;
   let sending = false;
   const initialDestination = isSendDestination(site.value) ? site.value : sendDestinations[0].id;
@@ -107,6 +110,7 @@ export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
 
   function openPicker(index = rows.findIndex(row => row.destination.id === site.value)) {
     if (!active || !dialog.open || sending || picker.disabled) return;
+    closeDropdowns();
     updateDestination();
     options.hidden = false;
     picker.setAttribute('aria-expanded', 'true');
@@ -126,13 +130,16 @@ export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
     dialog.setAttribute('aria-busy', String(sending));
     form.setAttribute('aria-busy', String(sending));
     site.disabled = sending;
+    distributionRole.disabled = sending;
+    contentType.disabled = sending;
     picker.disabled = sending;
     for (const row of rows) row.button.disabled = sending;
     dismiss.disabled = sending;
     cancel.disabled = sending;
     confirm.disabled = sending || !active || !isSendDestination(site.value);
     confirm.textContent = sending ? 'Exporting…' : 'Export';
-    if (sending) closePicker();
+    if (sending) { closePicker(); closeDropdowns(); }
+    refreshDropdowns();
   }
 
   function showError(message) {
@@ -148,6 +155,7 @@ export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
   function close() {
     if (sending) return false;
     closePicker();
+    closeDropdowns();
     if (dialog.open) dialog.close();
     return true;
   }
@@ -162,6 +170,10 @@ export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
       return true;
     }
     active = { target: { projectId: target.projectId, outputId: target.outputId }, trigger: document.activeElement };
+    const metadata = normalizeCmsExportMetadata(target.exportMetadata);
+    distributionRole.value = metadata.distributionRole;
+    contentType.value = metadata.contentType;
+    closeDropdowns();
     error.hidden = true;
     error.textContent = '';
     closePicker();
@@ -187,6 +199,7 @@ export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
     active = null;
     sending = false;
     closePicker();
+    closeDropdowns();
     updateControls();
     restoreFocus(trigger);
     if (sentTarget) onSent?.(sentTarget, sentDestination);
@@ -233,10 +246,11 @@ export function createSendDestinationDialog({ getTarget, onSend, onSent }) {
       showError('This content is no longer ready to send. Close this window and select an adapted draft.');
       return;
     }
+    const exportMetadata = normalizeCmsExportMetadata({ distributionRole: distributionRole.value, contentType: contentType.value });
     sending = true;
     updateControls();
     try {
-      const sent = await onSend({ ...request.target }, destination);
+      const sent = await onSend({ ...request.target }, destination, exportMetadata);
       if (active !== request || !dialog.open) return;
       sending = false;
       updateControls();

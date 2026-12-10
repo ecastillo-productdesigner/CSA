@@ -1,3 +1,4 @@
+import { captureDraftKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import { openEditorOutputs, reopenEditorOutput, closeEditorOutput } from '../dist/editor-tab-state.js';
 import assert from 'node:assert/strict';
@@ -144,6 +145,7 @@ function editorSetup(project, { addSourceQuery = null } = {}) {
   const calls = { search: [], welcome: [], editor: [], saved: 0, persisted: [], rendered: [], tabs: [], navigation: [], flushed: 0 };
   const element = (tag, className, text) => Object.assign(control(), { tagName: tag.toUpperCase(), className, textContent: text });
   const context = createContext({
+    captureDraftKeywords,
     document: { body: get('body'), title: '' }, $: get, projects: [project], activeProjectId: project.id, sourceTargetProjectId: project.id, sampleSearchSources, sourceIdentityKey, outputViews: new Map(),
     closeComposer() { get('#composer').classList.remove('has-editor', 'has-output', 'has-link-cards', 'has-search-results'); get('body').classList.remove('showing-composer', 'editing-material'); },
     railNavigation: {

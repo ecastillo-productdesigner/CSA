@@ -1,3 +1,4 @@
+import { metadataWithProjectKeywords, captureDraftKeywords, migrateAppliedProjectKeywords, draftKeywordContext, projectKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import { openEditorOutputs, reopenEditorOutput, closeEditorOutput } from '../dist/editor-tab-state.js';
 import assert from 'node:assert/strict';
@@ -18,7 +19,7 @@ function section(start, end) {
 }
 const clone = value => JSON.parse(JSON.stringify(value));
 
-function setup() {
+function setup({ role = 'Trend Hunter' } = {}) {
   const nodes = new Map();
   const calls = { opened: [], sourcePanels: [], saved: [], sourceStories: [], searches: [], sourceRenders: [], actionUpdates: 0 };
   const $ = selector => {
@@ -40,6 +41,9 @@ function setup() {
   };
   const storage = new Map();
   const context = createContext({
+    metadataWithProjectKeywords, captureDraftKeywords, migrateAppliedProjectKeywords,
+
+    roleSelector: { value: role },
     projects: [], activeProjectId: null, sourceTargetProjectId: null,
     outputViews: new Map(), crypto: { randomUUID }, $, document: { body: $('body'), title: '' },
     openEditorOutputs, reopenEditorOutput, closeEditorOutput, projectOutputs, outputIsReady, outputSourceCount, initializeVariantNames, selectedPendingOutputs, populateOutputContent,
@@ -351,11 +355,14 @@ test('multiple material tabs keep separate sources and insert next to the active
 test('adding material to a generated project preserves its name without creating a legacy own-material owner', () => {
   const { ui, project } = existingProjectWithMaterial();
   delete project.ownMaterialOutputId;
+  delete project.startedFromOwnMaterial;
+  delete project.keywordsRequired;
   delete project.outputs[0].ownMaterial;
   const originalId = project.selectedOutputId;
   const added = addOwnMaterialTab(ui, project);
   ui.calls.editorCallbacks.onSave({ ...ui.calls.opened.at(-1), title: 'New source title', titleProvided: true, updatedAt: Date.now() });
   assert.equal(project.ownMaterialOutputId, undefined);
+  assert.notEqual(project.keywordsRequired, true, 'Adding material later must not enable project keyword requirements');
   assert.equal(project.title, 'Original story');
   assert.deepEqual(clone(project.outputs.map(output => output.id)), [originalId, added.id]);
   assert.equal(project.sources.at(-1).ownMaterialOutputId, added.id);
@@ -386,4 +393,66 @@ test('own-material editors default to To Draft on creation, reopening, and switc
   assert.equal(ui.context.outputViews.get(project.id), 'pending', 'opening the project starts material in To Draft');
   ui.context.openEditorTab(original.id);
   assert.equal(ui.context.outputViews.get(project.id), 'pending', 'legacy original material follows the same default');
+});
+
+
+test('reloading an older generated project retains keywords as a shared project setting', () => {
+  const ui = setup();
+  ui.open();
+  ui.$('#new-project-material').click();
+  const project = ui.context.projects[0];
+  const keywords = 'dallas maverick, chicago bulls';
+  const original = project.outputs[0];
+  delete project.keywordsComposerVersion;
+  project.keywords = keywords;
+  project.metadata = { seoKeywords: keywords };
+  original.metadata.seoKeywords = keywords;
+  delete original.keywords;
+  const generated = {
+    id: 'legacy-generated', title: 'Generated story', createdAt: Date.now(), processedAt: Date.now(), status: 'ready',
+    draftText: 'The generated story body.', document: { ops: [{ insert: 'The generated story body.\n' }] },
+    contentInitialized: true, contentVersion: 3, sourceSnapshots: [], selectedSourceIndexes: [], sourceCount: 0,
+    labels: [], toolPreferences: { format: '', audience: '', voice: '' },
+    metadata: { seoKeywords: keywords },
+  };
+  project.outputs.push(generated);
+  project.selectedOutputId = generated.id;
+  project.selectedOutputIds = [generated.id];
+  ui.context.saveProjects();
+
+  ui.context.projects = ui.context.loadProjects();
+  assert.equal(ui.context.projects.length, 1, 'The project must survive migration during load');
+  const restored = ui.context.projects[0];
+  assert.equal(restored.keywords, keywords, 'Keywords remain available for every draft after reload');
+  assert.equal(restored.keywordsComposerVersion, 2);
+  assert.equal(restored.metadata.seoKeywords, keywords);
+  assert.equal(ui.calls.saved.at(-1)[0].keywords, keywords, 'Migration persists the shared project value');
+  assert.equal(ui.calls.saved.at(-1)[0].outputs.find(output => output.id === generated.id).keywords, keywords);
+  ui.context.showProject(restored.id);
+  const article = restored.outputs.find(output => output.id === generated.id);
+  assert.equal(projectKeywords(draftKeywordContext(restored, article)), keywords, 'The article editor must use project keywords');
+  assert.equal(article.metadata.seoKeywords, keywords);
+  assert.equal(ui.calls.opened.at(-1).keywords, keywords, 'The article editor must retain shared project keywords');
+  assert.equal(restored.keywords, keywords);
+
+  restored.keywords = keywords;
+  restored.metadata.seoKeywords = keywords;
+  ui.context.saveProjects();
+  ui.context.projects = ui.context.loadProjects();
+  const nextVisit = ui.context.projects[0];
+  assert.equal(nextVisit.keywords, keywords, 'After migration, saved project keywords survive subsequent reloads');
+  assert.equal(nextVisit.outputs.find(output => output.id === generated.id).keywords, keywords);
+});
+
+
+test('only Trend Hunter own-material projects start with required project keywords', () => {
+  for (const role of ['Trend Hunter', 'Lifestyle & Entertainment', 'Journalist', 'eCommerce']) {
+    const ui = setup({ role });
+    ui.open();
+    ui.$('#new-project-material').click();
+    const project = ui.context.projects[0];
+    assert.ok(project.ownMaterialOutputId, `${role} still starts an editable own-material project`);
+    assert.equal(project.keywordsRequired === true, role === 'Trend Hunter', `${role} has the expected keyword requirement`);
+    assert.equal(project.outputs.length, 1);
+  }
 });

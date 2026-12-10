@@ -52,7 +52,7 @@ class Control {
 
 function setup(t, initialSiteValue = 'us-weekly') {
   const previous = { document: globalThis.document, window: globalThis.window, getComputedStyle: globalThis.getComputedStyle };
-  const nodes = Object.fromEntries(['dialog', 'form', 'site', 'trigger', 'name', 'url', 'options', 'close', 'cancel', 'confirm', 'error'].map(name => [name, new Control()]));
+  const nodes = Object.fromEntries(['dialog', 'form', 'site', 'trigger', 'name', 'url', 'options', 'close', 'cancel', 'confirm', 'error', 'distribution-role', 'content-type'].map(name => [name, new Control()]));
   const main = new Control();
   const opener = new Control();
   const doc = new Control();
@@ -76,18 +76,25 @@ function setup(t, initialSiteValue = 'us-weekly') {
   let send = () => true;
   const calls = [];
   const sentCalls = [];
+  const dropdownCalls = { refresh: 0, close: 0, states: [] };
   const api = createSendDestinationDialog({
     getTarget: projectId => target?.projectId === projectId ? target : null,
-    onSend(snapshot, destination) {
-      calls.push({ target: structuredClone(snapshot), destination });
-      return send(snapshot, destination);
+    onSend(snapshot, destination, exportMetadata) {
+      calls.push({ target: structuredClone(snapshot), destination, exportMetadata: structuredClone(exportMetadata) });
+      return send(snapshot, destination, exportMetadata);
     },
+    refreshDropdowns() {
+      dropdownCalls.refresh++;
+      dropdownCalls.states.push({ role: nodes['distribution-role'].value, type: nodes['content-type'].value, disabled: nodes['distribution-role'].disabled });
+    },
+    closeDropdowns() { dropdownCalls.close++; },
     onSent(snapshot, destination) {
       sentCalls.push({ target: structuredClone(snapshot), destination, dialogOpen: nodes.dialog.open, focused: document.activeElement });
     },
   });
   return {
-    ...nodes, document: doc, main, opener, api, calls, sentCalls,
+    ...nodes, document: doc, main, opener, api, calls, sentCalls, dropdownCalls,
+    distributionRole: nodes['distribution-role'], contentType: nodes['content-type'],
     option: id => nodes.options.children.find(button => button.dataset.sendDestination === id),
     target: () => target,
     setTarget(value) { target = value; },
@@ -131,7 +138,7 @@ test('Send confirms the captured draft and selected publisher destination, then 
   ui.api.open('project');
   assert.deepEqual(ui.calls, []);
   await ui.submit();
-  assert.deepEqual(ui.calls, [{ target: { projectId: 'project', outputId: 'output' }, destination: 'us-weekly' }]);
+  assert.deepEqual(ui.calls, [{ target: { projectId: 'project', outputId: 'output' }, destination: 'us-weekly', exportMetadata: { distributionRole: '', contentType: '' } }]);
   assert.equal(ui.dialog.open, false);
   assert.equal(document.activeElement, ui.main);
   assert.equal(ui.confirm.disabled, true);
@@ -166,7 +173,7 @@ test('a pending Send cannot be duplicated or cancelled, and a false result retai
   assert.equal(ui.calls.length, 1);
   assert.equal(ui.dialog.dataset.busy, 'true');
   assert.equal(ui.form.getAttribute('aria-busy'), 'true');
-  for (const control of [ui.site, ui.trigger, ui.close, ui.cancel, ui.confirm, ...ui.options.children]) assert.equal(control.disabled, true);
+  for (const control of [ui.site, ui.trigger, ui.distributionRole, ui.contentType, ui.close, ui.cancel, ui.confirm, ...ui.options.children]) assert.equal(control.disabled, true);
   await ui.submit();
   assert.equal(ui.calls.length, 1);
   assert.equal(ui.api.close(), false);
@@ -423,4 +430,113 @@ test('removed test-site and unknown historical selections fall back to the first
     ui.cancel.fire('click');
     assert.deepEqual(ui.calls, []);
   }
+});
+
+
+test('optional export fields default to Not set and never block Export', async t => {
+  const ui = setup(t);
+  ui.api.open('project');
+  assert.equal(ui.distributionRole.value, '');
+  assert.equal(ui.contentType.value, '');
+  assert.equal(ui.confirm.disabled, false);
+  await ui.submit();
+  assert.deepEqual(ui.calls[0].exportMetadata, { distributionRole: '', contentType: '' });
+  assert.equal(ui.dialog.open, false);
+});
+
+test('export carries both optional selections and preserves explicit None separately from Not set', async t => {
+  const ui = setup(t);
+  ui.api.open('project');
+  ui.distributionRole.value = 'None';
+  ui.contentType.value = 'Creator video expert';
+  await ui.submit();
+  assert.deepEqual(ui.calls[0].exportMetadata, { distributionRole: 'None', contentType: 'Creator video expert' });
+  assert.deepEqual(ui.calls[0].target, { projectId: 'project', outputId: 'output' });
+  ui.api.open('project');
+  ui.distributionRole.value = 'Deep Explainer';
+  ui.contentType.value = 'Deep explainer';
+  await ui.submit();
+  assert.deepEqual(ui.calls[1].exportMetadata, { distributionRole: 'Deep Explainer', contentType: 'Deep explainer' });
+});
+
+test('opening restores the target draft’s saved export metadata and cancellation discards unsaved selections', async t => {
+  const ui = setup(t);
+  const target = { projectId: 'project', outputId: 'output', exportMetadata: { distributionRole: 'Bridge', contentType: 'Creator article' } };
+  ui.setTarget(target);
+  const before = structuredClone(target);
+  ui.api.open('project');
+  assert.equal(ui.distributionRole.value, 'Bridge');
+  assert.equal(ui.contentType.value, 'Creator article');
+  assert.deepEqual(ui.dropdownCalls.states.at(-1), { role: 'Bridge', type: 'Creator article', disabled: false });
+  ui.distributionRole.value = 'API';
+  ui.contentType.value = 'Infographic';
+  ui.api.open('project');
+  assert.equal(ui.distributionRole.value, 'API', 'Repeated open for the same dialog preserves in-progress selections');
+  ui.cancel.fire('click');
+  assert.deepEqual(target, before);
+  assert.deepEqual(ui.calls, []);
+  ui.api.open('project');
+  assert.equal(ui.distributionRole.value, 'Bridge');
+  assert.equal(ui.contentType.value, 'Creator article');
+  ui.api.close();
+  ui.setTarget({ projectId: 'project', outputId: 'new-output' });
+  ui.api.open('project');
+  assert.equal(ui.distributionRole.value, '');
+  assert.equal(ui.contentType.value, '');
+  await ui.submit();
+  assert.deepEqual(ui.calls[0].exportMetadata, { distributionRole: '', contentType: '' });
+});
+
+test('failed export preserves optional selections and its captured values cannot change while sending', async t => {
+  const ui = setup(t);
+  let finish;
+  ui.setSend(() => new Promise(resolve => { finish = resolve; }));
+  ui.api.open('project');
+  ui.distributionRole.value = 'API';
+  ui.contentType.value = 'Trend overview';
+  const pending = ui.submit();
+  assert.equal(ui.distributionRole.disabled, true);
+  assert.equal(ui.contentType.disabled, true);
+  assert.deepEqual(ui.dropdownCalls.states.at(-1), { role: 'API', type: 'Trend overview', disabled: true });
+  finish(false);
+  await pending;
+  assert.equal(ui.dialog.open, true);
+  assert.equal(ui.distributionRole.value, 'API');
+  assert.equal(ui.contentType.value, 'Trend overview');
+  assert.equal(ui.distributionRole.disabled, false);
+  assert.equal(ui.contentType.disabled, false);
+  assert.deepEqual(ui.calls[0].exportMetadata, { distributionRole: 'API', contentType: 'Trend overview' });
+  ui.distributionRole.value = 'None';
+  ui.contentType.value = 'Social card';
+  assert.deepEqual(ui.calls[0].exportMetadata, { distributionRole: 'API', contentType: 'Trend overview' }, 'The prior export request is detached from controls');
+  ui.setSend(() => true);
+  await ui.submit();
+  assert.deepEqual(ui.calls[1].exportMetadata, { distributionRole: 'None', contentType: 'Social card' });
+});
+
+test('unknown optional metadata normalizes to Not set on open and submit', async t => {
+  const ui = setup(t);
+  ui.setTarget({ projectId: 'project', outputId: 'output', exportMetadata: { distributionRole: 'Unknown', contentType: 42 } });
+  ui.api.open('project');
+  assert.equal(ui.distributionRole.value, '');
+  assert.equal(ui.contentType.value, '');
+  ui.distributionRole.value = 'Invalid';
+  ui.contentType.value = 'Invalid';
+  await ui.submit();
+  assert.deepEqual(ui.calls[0].exportMetadata, { distributionRole: '', contentType: '' });
+});
+
+test('destination and metadata dropdowns close together across modal and sending transitions', async t => {
+  const ui = setup(t);
+  const initial = ui.dropdownCalls.close;
+  ui.api.open('project');
+  assert.ok(ui.dropdownCalls.close > initial);
+  const afterOpen = ui.dropdownCalls.close;
+  ui.trigger.fire('click');
+  assert.ok(ui.dropdownCalls.close > afterOpen, 'Opening the destination picker dismisses optional metadata pickers');
+  const beforeSend = ui.dropdownCalls.close;
+  await ui.submit();
+  assert.ok(ui.dropdownCalls.close > beforeSend);
+  assert.equal(ui.options.hidden, true);
+  assert.equal(ui.dialog.open, false);
 });

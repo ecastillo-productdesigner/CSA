@@ -1,6 +1,7 @@
+import { requiresProjectKeywords, hasRequiredKeywords, projectKeywords, metadataWithProjectKeywords } from './project-keywords.js?v=20261210-project-keywords';
 import { documentStyles } from './design-system/export-styles.js?v=20261026-drafting-card-size';
 import { tokenNumber, tokenValue } from './design-system/runtime.js?v=20261026-drafting-card-size';
-import { initializeOutputShareText } from './outputs.js?v=20261120-chip-tooltips';
+import { initializeOutputShareText } from './outputs.js?v=20261210-project-keywords';
 import { createRevisionLoading } from './revision-loading.js?v=20261027-revision-loading';
 import { createAudienceSimilarityLoadingSurface } from './audience-similarity-loading.js?v=20261123-editor-shimmer';
 import { createStoryMetadata, storyMetadata } from './story-metadata.js?v=20261027-metadata';
@@ -120,10 +121,13 @@ export function createMaterialEditor({ onSave, onSendToCms, onOpenCms = () => {}
       insert: op.insert,
       ...(op.attributes ? { attributes: Object.fromEntries(Object.entries(op.attributes).sort(([a], [b]) => a.localeCompare(b))) } : {}),
     }));
-    return JSON.stringify([title.value.trim() || 'Untitled story', ops, ...(shareText.value.trim() ? [shareText.value.trim()] : [])]);
+    const signature = [title.value.trim() || 'Untitled story', ops];
+    if (requiresProjectKeywords(project) && hasRequiredKeywords(project)) signature.push(shareText.value.trim(), { keywords: projectKeywords(project) });
+    else if (shareText.value.trim()) signature.push(shareText.value.trim());
+    return JSON.stringify(signature);
   }
 
-  function currentStoryMetadata() { return storyMetadata(title.value, quill?.getText() || ''); }
+  function currentStoryMetadata() { return metadataWithProjectKeywords(storyMetadata(title.value, quill?.getText() || ''), project); }
 
   function setRevisionBusy(value, selectionKeys = []) {
     revisionBusy = Boolean(value);
@@ -491,6 +495,14 @@ export function createMaterialEditor({ onSave, onSendToCms, onOpenCms = () => {}
     },
     closeDirection() { directionMetadata.close(); },
     closeDirectionForRender() { directionMetadata.closeForRender(); },
+    setKeywords(next) {
+      if (!project || project.id !== next.id) return;
+      project.keywordsRequired = requiresProjectKeywords(next);
+      project.keywords = projectKeywords(next);
+      project.metadata = metadataWithProjectKeywords(project.metadata, next);
+      metadata.refresh();
+      updateSendButton();
+    },
     hasContent,
     canSend,
     canOpenCms,

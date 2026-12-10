@@ -65,7 +65,7 @@ class Element {
   get offsetHeight() { return this.getBoundingClientRect().height; }
 }
 
-function setup(t, { metadata = false, bindings = false } = {}) {
+function setup(t, { metadata = false, bindings = false, bindTrigger } = {}) {
   const previous = { document: globalThis.document, window: globalThis.window, getComputedStyle: globalThis.getComputedStyle, MutationObserver: globalThis.MutationObserver };
   const doc = new Element('document');
   doc.body = new Element('body');
@@ -107,7 +107,7 @@ function setup(t, { metadata = false, bindings = false } = {}) {
   t.after(() => { Object.assign(globalThis, previous); });
   if (bindings) doc.querySelector = () => { throw new Error('Explicit bindings must not query app nodes'); };
   const api = metadata
-    ? createEditorPopover({ container: root, trigger, popover, dismiss: close })
+    ? createEditorPopover({ container: root, trigger, popover, dismiss: close, bindTrigger })
     : createEditorialDirectionMetadata(bindings ? { container: root, trigger, empty, popover, copy, dismiss: close } : undefined);
   return { api, doc, root, trigger, empty, popover, copy, close, chevron, window, mutate() { for (const observer of observers) if (observer.observing) observer.callback(); } };
 }
@@ -470,6 +470,40 @@ test('the shared popover exposes external toggling while its default trigger ret
   assert.equal(ui.trigger.getAttribute('aria-expanded'), 'true');
   ui.close.click();
   assert.equal(document.activeElement, ui.trigger);
+});
+
+
+test('an unbound shared popover supports caller-owned trigger toggling and manual opening', t => {
+  const ui = setup(t, { metadata: true, bindTrigger: false });
+  ui.trigger.click();
+  assert.equal(ui.popover.hidden, true, 'An unbound trigger must not open the popup automatically');
+  assert.equal(ui.trigger.getAttribute('aria-expanded'), 'false');
+
+  assert.equal(ui.api.openFor(ui.trigger), true);
+  assert.equal(ui.popover.hidden, false);
+  assert.equal(ui.trigger.getAttribute('aria-expanded'), 'true');
+  ui.trigger.click();
+  assert.equal(ui.popover.hidden, false, 'An unbound trigger must not dismiss a manually opened popup');
+  ui.close.click();
+  assert.equal(ui.popover.hidden, true);
+  assert.equal(document.activeElement, ui.trigger);
+
+  ui.trigger.addEventListener('click', () => ui.api.toggleFor(ui.trigger));
+  ui.trigger.click();
+  assert.equal(ui.popover.hidden, false, 'Caller-owned toggling must open once without a second automatic toggle');
+  assert.equal(ui.trigger.getAttribute('aria-expanded'), 'true');
+  ui.trigger.click();
+  assert.equal(ui.popover.hidden, true);
+  assert.equal(ui.trigger.getAttribute('aria-expanded'), 'false');
+
+  const card = cardTrigger(ui, 'card');
+  assert.equal(ui.api.openFor(card), true);
+  assert.equal(card.getAttribute('aria-expanded'), 'true');
+  assert.equal(ui.trigger.getAttribute('aria-expanded'), 'false');
+  ui.doc.emit('keydown', { key: 'Escape' });
+  assert.equal(ui.popover.hidden, true);
+  assert.equal(card.getAttribute('aria-expanded'), 'false');
+  assert.equal(document.activeElement, card);
 });
 
 

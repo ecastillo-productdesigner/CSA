@@ -40,6 +40,7 @@ export const iconInventory = [
   ['signpost', 'Editorial Direction'],
   ['thumb_down', 'Feedback: Could Be Better'],
   ['thumb_up', 'Feedback: Good'],
+  ['tune', 'Project Settings'],
   ['undo', 'Undo'],
   ['unfold_less', 'Dropdown'],
   ['upload', 'Upload'],

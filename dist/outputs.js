@@ -1,3 +1,4 @@
+import { metadataWithProjectKeywords, requiresProjectKeywords, projectKeywords } from './project-keywords.js?v=20261210-project-keywords';
 import { setCompactChipLabel } from './chip-label.js?v=20261120-chip-tooltips';
 import { prepareAudienceSimilarities } from './audience-similarity-summary.js?v=20261123-score-first';
 import { editorialPlanDraftContent } from './editorial-plans.js?v=20261119-trend-hunter';
@@ -381,7 +382,8 @@ export function sampleVariant(project, selections) {
     ...(sourceTopic ? { topicDraftVersion: 1 } : {}),
     shareText: sourceTopic?.shareText || sampleOutputShareText(title),
     shareTextEdited: false,
-    metadata: { author: '', tags: '' },
+    ...(requiresProjectKeywords(project) ? { keywordsRequired: true, keywords: projectKeywords(project) } : {}),
+    metadata: metadataWithProjectKeywords({ author: '', tags: '' }, project),
   };
 }
 

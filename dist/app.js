@@ -1,4 +1,7 @@
-import { createCmsPreviewRecord, readCmsPreviewRecord, saveCmsPreviewRecord, cmsPreviewUrl } from './cms-preview-model.js?v=20261124-cms-preview';
+import { normalizeCmsExportMetadata } from './cms-export-metadata.js?v=20261210-export-options';
+import { metadataWithProjectKeywords, captureDraftKeywords, migrateAppliedProjectKeywords, saveProjectKeywords } from './project-keywords.js?v=20261210-project-keywords';
+import { createKeywordsField } from './keywords-field.js?v=20261210-project-settings-fields';
+import { createCmsPreviewRecord, readCmsPreviewRecord, saveCmsPreviewRecord, cmsPreviewUrl } from './cms-preview-model.js?v=20261210-export-options';
 import { createAudienceSimilarityLoading } from './audience-similarity-loading.js?v=20261123-editor-shimmer';
 import { prepareAudienceSimilarities } from './audience-similarity-summary.js?v=20261123-score-first';
 import { createAudienceSimilarityDialog } from './audience-similarity-dialog.js?v=20261123-score-first';
@@ -26,22 +29,22 @@ import { createProfile } from './profile.js?v=20261026-drafting-card-size';
 import { createSearchExperience, sampleSearchSources } from './search.js?v=20261106-multi-publications';
 import { classifyProjectSearchInput } from './project-search-input.js?v=20261102-topic-search';
 import { createDashboard, normalizeProjectTitles, projectTitleFromSources } from './dashboard.js?v=20261120-chip-tooltips';
-import { createMaterialEditor } from './editor.js?v=20261124-cms-action-icon';
+import { createMaterialEditor } from './editor.js?v=20261210-project-keywords';
 import { saveDocuments, downloadDocument, deleteDocuments } from './documents.js?v=20261026-drafting-card-size';
 import { removeProjectContent } from './project-deletion.js?v=20261026-drafting-card-size';
 import { createContentPreview } from './content-preview.js?v=20261026-drafting-card-size';
 import { createProjectAudienceSuggestions } from './project-audience-suggestions.js?v=20261119-trend-hunter';
-import { createToolDropdowns } from './tool-dropdowns.js?v=20261119-trend-hunter';
+import { createToolDropdowns } from './tool-dropdowns.js?v=20261210-export-options';
 import { populateDraftOptions, draftPreferenceValue, hasDraftSelection, getDraftOptions, setDraftOptionsContext } from './draft-options.js?v=20261119-trend-hunter';
 import { createNewProjectUpload } from './new-project-upload.js?v=20261117-word-count-popover';
-import { createRailNavigation } from './navigation.js?v=20261105-role-selector';
+import { createRailNavigation } from './navigation.js?v=20261210-project-settings-fields';
 import { createProjectSources } from './sources.js?v=20261106-own-material-source';
 import { createDraftSourcesPopover, draftSourcesFor } from './draft-sources-popover.js?v=20261120-chip-tooltips';
-import { outputLoadingSelectionKeys, projectOutputs, hasSelectedSources, customVariantName, initializeVariantNames, sampleVariant, outputIsReady, outputSourceCount, outputWordCount, selectedOutputs, selectedPendingOutputs, populateOutputContent, createOutputBadges, reviseSampleOutput, variantPanelState, renderOutputs as renderProjectOutputs } from './outputs.js?v=20261123-score-first';
+import { outputLoadingSelectionKeys, projectOutputs, hasSelectedSources, customVariantName, initializeVariantNames, sampleVariant, outputIsReady, outputSourceCount, outputWordCount, selectedOutputs, selectedPendingOutputs, populateOutputContent, createOutputBadges, reviseSampleOutput, variantPanelState, renderOutputs as renderProjectOutputs } from './outputs.js?v=20261210-project-keywords';
 import { createEditorTabs } from './editor-tabs.js?v=20261124-closable-tabs';
 import { openEditorOutputs, reopenEditorOutput, closeEditorOutput } from './editor-tab-state.js?v=20261124-closable-tabs';
 import { createContentCardEditing } from './content-card-editing.js?v=20261111-direction-badge';
-import { createSendDestinationDialog, isSendDestination, sendDestinations } from './send-destination.js?v=20261026-drafting-card-size';
+import { createSendDestinationDialog, isSendDestination, sendDestinations } from './send-destination.js?v=20261210-export-options';
 import { createVariantFeedback, createFeedbackPill } from './variant-feedback.js?v=20261124-experience-copy';
 import { createRevisionButton, updateRevisionButton, createRevisionRequests } from './revision-requests.js?v=20261110-content-tabs';
 
@@ -205,6 +208,7 @@ const audienceSimilarityDialog = createAudienceSimilarityDialog({
     if (!project || !outputIsReady(draft) || draft.deletedAt || draft.needsRegeneration || project.outputProcessing?.ids?.includes(draft.id)) return false;
     const previous = { ...draft };
     const updatedAt = project.updatedAt;
+    patch = { ...patch, metadata: metadataWithProjectKeywords(patch.metadata, project, draft) };
     Object.assign(draft, patch);
     project.updatedAt = patch.updatedAt;
     try { localStorage.setItem(storageKey, JSON.stringify(projects)); }
@@ -232,6 +236,8 @@ const audienceSimilarityDialog = createAudienceSimilarityDialog({
 });
 const railNavigation = createRailNavigation({
   onSourcesOpen() { renderProjectSources(projects.find(project => project.id === activeProjectId && project.kind === 'draft') || null); },
+  onKeywordsOpen() { keywordsField.openPanel(); },
+  onKeywordsClose() { keywordsField.closePanel(); },
   onNewVariantOpen() { setNewVariantCollapsed(false); },
   onVariantsOpen() { setContentCollapsed(false); },
   onOpen: () => { roleSelector.close(); savedDrafts.close(); toolDropdowns.close(); richEditor.closePanels(); draftSourcesPopover.close(); },
@@ -269,6 +275,7 @@ const richEditor = createMaterialEditor({
     const output = projectOutputs(project).find(entry => entry.id === project.selectedOutputId);
     if (output) {
       for (const key of ['title', 'shareText', 'shareTextEdited', 'document', 'draftText', 'metadata', 'updatedAt']) output[key] = snapshot[key];
+      output.metadata = metadataWithProjectKeywords(output.metadata, project, output);
       if (typeof snapshot.titleProvided === 'boolean') output.titleProvided = snapshot.titleProvided;
       if (typeof snapshot.cmsSentContent === 'string') output.cmsSentContent = snapshot.cmsSentContent;
       project.toolPreferences = snapshot.toolPreferences;
@@ -285,17 +292,20 @@ const richEditor = createMaterialEditor({
   },
 });
 const sendDestinationDialog = createSendDestinationDialog({
+  refreshDropdowns: toolDropdowns.refresh,
+  closeDropdowns: toolDropdowns.close,
   getTarget(projectId) {
     richEditor.flush();
     const project = projects.find(entry => entry.id === projectId);
     const output = projectOutputs(project).find(entry => entry.id === project?.selectedOutputId && outputIsReady(entry));
     if (activeProjectId !== projectId || !project || project.deletedAt || project.archivedAt || project.viewOriginalDraft
       || project.outputProcessing || !output || output.needsRegeneration || !richEditor.canSend()) return null;
-    return { projectId, outputId: output.id };
+    if (!keywordsField.validate(project, output, () => sendDestinationDialog.open(projectId))) return null;
+    return { projectId, outputId: output.id, exportMetadata: output.cmsExportMetadata ?? project.cmsExportMetadata };
   },
-  onSend(target, destination) {
+  onSend(target, destination, exportMetadata) {
     if (!isSendDestination(destination)) return false;
-    return markVariantSentToCms(target.projectId, target.outputId, destination);
+    return markVariantSentToCms(target.projectId, target.outputId, destination, exportMetadata);
   },
   onSent(target, destinationId) {
     const project = projects.find(entry => entry.id === target.projectId && !entry.deletedAt && !entry.archivedAt);
@@ -324,6 +334,55 @@ const savedDrafts = createSavedDrafts({
     return true;
   },
   onRemove: removeSavedDraft,
+});
+
+const keywordsField = createKeywordsField({
+  refreshDropdowns: toolDropdowns.refresh,
+  closeDropdowns: toolDropdowns.close,
+  getProject: () => projects.find(project => project.id === activeProjectId && !project.deletedAt && !project.archivedAt),
+  getRole: () => roleSelector.value,
+  onSave(value, project) {
+    if (project.id !== activeProjectId || project.outputProcessing) return false;
+    richEditor.flush();
+    const keys = ['keywords', 'keywordsRequired', 'keywordsComposerVersion', 'metadata', 'updatedAt'];
+    const previous = [project, ...projectOutputs(project)].map(entry => ({ entry,
+      fields: keys.map(key => ({ key, present: Object.hasOwn(entry, key), value: entry[key] })) }));
+    saveProjectKeywords(project, value);
+    project.updatedAt = Date.now();
+    if (!saveProjects()) {
+      for (const { entry, fields } of previous) for (const { key, present, value } of fields) {
+        if (present) entry[key] = value;
+        else delete entry[key];
+      }
+      return false;
+    }
+    richEditor.setKeywords(project);
+    notify('Keywords saved');
+    return true;
+  },
+  onSaveDistributionRole(value, project) {
+    if (project.id !== activeProjectId || project.outputProcessing) return false;
+    const keys = ['cmsExportMetadata', 'updatedAt'];
+    const previous = keys.map(key => ({ key, present: Object.hasOwn(project, key), value: project[key] }));
+    project.cmsExportMetadata = normalizeCmsExportMetadata({ ...project.cmsExportMetadata, distributionRole: value });
+    project.updatedAt = Date.now();
+    if (!saveProjects()) {
+      for (const { key, present, value: savedValue } of previous) {
+        if (present) project[key] = savedValue;
+        else delete project[key];
+      }
+      return false;
+    }
+    notify('Distribution role saved');
+    return true;
+  },
+  onReveal() {
+    sendDestinationDialog.close();
+    if (editorialPlanReview.isOpen) editorialPlanReview.element.close();
+    railNavigation.close();
+    toolDropdowns.close(); savedDrafts.close(); richEditor.closePanels(); draftSourcesPopover.close();
+  },
+  onHidden() { railNavigation.close('keywords', false, { animate: false }); },
 });
 
 function applySavedDraft(projectId, outputId) {
@@ -373,6 +432,7 @@ function renderOutputs(project) {
   const labels = $('#editor-variant-labels');
   const ownMaterial = selectedOutput && (selectedOutput.ownMaterial === true || selectedOutput.id === project?.ownMaterialOutputId);
   labels.replaceChildren(...createOutputBadges(selectedOutput, { includeWordCount: false, includeSourceCount: !ownMaterial }), $('#editor-direction-empty'), $('#editor-direction-button'));
+  keywordsField.render(project);
   if (ownMaterial) {
     $('#editor-direction-empty').hidden = true;
     $('#editor-direction-button').hidden = true;
@@ -634,6 +694,7 @@ function loadProjects() {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || '[]');
     if (!Array.isArray(saved)) return [];
+    let keywordsMigrated = false;
     const restored = saved.filter((project) => project && typeof project.id === 'string' && typeof project.title === 'string' && Number.isFinite(project.createdAt) && Array.isArray(project.sources) && project.sources.every((source) => source && ['link', 'search', 'file', 'text'].includes(source.type) && typeof source.title === 'string' && (source.text === undefined || typeof source.text === 'string') && (source.url === undefined || typeof source.url === 'string'))).map(project => {
       for (const output of projectOutputs(project)) {
         if (!Array.isArray(output.sourceSnapshots) && Array.isArray(output.selectedSourceIndexes)) {
@@ -641,9 +702,10 @@ function loadProjects() {
         }
         output.sourceCount = outputSourceCount(output);
       }
+      if (migrateAppliedProjectKeywords(project)) keywordsMigrated = true;
       return project;
     });
-    if (normalizeProjectTitles(restored)) {
+    if (normalizeProjectTitles(restored) || keywordsMigrated) {
       try { localStorage.setItem(storageKey, JSON.stringify(restored)); }
       catch { /* Clean names remain available for this session. */ }
     }
@@ -749,6 +811,8 @@ function showSourceStart() {
 }
 
 function closeComposer() {
+  keywordsField.close();
+  keywordsField.render(null);
   audienceSimilarityLoading.cancel();
   savedDrafts.close();
   editorTabs.suspend();
@@ -786,6 +850,12 @@ function startOwnMaterial() {
   if (sourceTargetProjectId && !target) return false;
   richEditor.flush();
   const project = target || createProject([], { title: 'Untitled story', kind: 'draft', open: false });
+  if (!target) {
+    project.startedFromOwnMaterial = true;
+    project.keywordsRequired = roleSelector.value === 'Trend Hunter';
+    project.keywordsComposerVersion = 2;
+    project.keywords = '';
+  }
   const output = {
     id: crypto.randomUUID(), ownMaterial: true, title: 'Untitled story', titleProvided: false, createdAt: Date.now(),
     status: 'ready', contentInitialized: true, contentVersion: 3,
@@ -1062,6 +1132,7 @@ function showPendingWordCountNotice(project, output) {
 function showEditorProject(project) {
   if (project.searchQuery && pruneUnusedSearchCandidates(project)) saveProjects();
   closeComposer();
+  captureDraftKeywords(project);
   railNavigation.closeTransient();
   activeProjectId = project.id;
   populateDraftOptions(document);
@@ -1146,6 +1217,7 @@ function closeProfile() {
 
 function updateComposerActions() {
   const project = projects.find(project => project.id === activeProjectId);
+  keywordsField.render(project);
   const hasSources = hasSelectedSources(project);
   const hasContent = ($('#composer').classList.contains('has-link-cards') || $('#composer').classList.contains('has-search-results')) ? hasSources : !$('#material-editor').hidden ? richEditor.hasContent() : !$('#output-placeholder').hidden && ($('#content-preview').hidden || contentPreview.hasContent());
   const processing = Boolean(project?.outputProcessing);
@@ -1211,6 +1283,7 @@ $('.create-variant').addEventListener('click', () => {
   richEditor.flush();
   const project = projects.find(entry => entry.id === activeProjectId);
   if (!project || project.outputProcessing || !hasSelectedSources(project) || !hasDraftSelection(Object.fromEntries(['format', 'audience', 'voice'].map(key => [key, $(`#composer-${key}`).value])))) return;
+  if (!keywordsField.validate(project, null, () => $('.create-variant').click())) return;
   project.editorialDirection = $('#composer-editorial-direction').value;
   setProjectWordCount(project, $('#composer-target-word-count').value);
   const output = sampleVariant(project, selections);
@@ -1424,6 +1497,7 @@ function finishOutputProcessing(project, renderWhenReady = true) {
       }
     }
   }
+  if (job.kind !== 'revision') captureDraftKeywords(project);
   if (job.kind !== 'revision' && Array.isArray(project.closedEditorOutputIds)) {
     project.closedEditorOutputIds = project.closedEditorOutputIds.filter(id => !ids.has(id));
   }
@@ -1456,7 +1530,9 @@ function resumeOutputProcessing(project, renderWhenReady = true) {
 
 function startOutputProcessing(project, outputs) {
   if (project.outputProcessing || !outputs.length) return false;
+  if (!keywordsField.validate(project, outputs[0], () => startOutputProcessing(project, outputs))) return false;
   richEditor.flush();
+  captureDraftKeywords(project, outputs);
   project.outputProcessing = {
     ids: outputs.map(output => output.id),
     editorialDirections: outputs.map(output => output.editorialDirection || ''),
@@ -1501,6 +1577,7 @@ function confirmEditorialPlans({ projectId, plans }) {
   if (outputs.length < 2 || plans.length !== outputs.length || planIds.size !== outputs.length ||
       outputs.some(output => !planIds.has(output.id)) ||
       plans.some(plan => ['angle', 'focus', 'structure', 'tone'].some(key => typeof plan?.[key] !== 'string' || !plan[key].trim()))) return false;
+  if (!keywordsField.validate(project, outputs[0], () => confirmEditorialPlans({ projectId, plans }))) return false;
   const previous = outputs.map(output => ({ output, hadPlan: Object.hasOwn(output, 'editorialPlan'), plan: output.editorialPlan }));
   for (const output of outputs) applyEditorialPlan(output, plans.find(plan => plan.outputId === output.id));
   if (startOutputProcessing(project, outputs)) {
@@ -2046,20 +2123,23 @@ function openVariantInCms(projectId, outputId) {
 }
 
 
-function markVariantSentToCms(projectId, outputId, destinationId) {
+function markVariantSentToCms(projectId, outputId, destinationId, exportMetadata) {
   const project = projects.find(entry => entry.id === projectId);
   const variant = projectOutputs(project).find(output => output.id === project?.selectedOutputId && outputIsReady(output));
   if (!project || activeProjectId !== projectId || project.deletedAt || project.archivedAt || project.viewOriginalDraft
     || project.outputProcessing || !variant || variant.id !== outputId || variant.needsRegeneration) return false;
-  if (!richEditor.canSend()) return false;
+  if (!richEditor.canSend() || !keywordsField.validate(project, variant)) return false;
   const destination = sendDestinations.find(entry => entry.id === destinationId);
   const exportedAt = Date.now();
-  const record = createCmsPreviewRecord(project, { ...variant, cmsSentAt: exportedAt }, destination);
+  const record = createCmsPreviewRecord(project, { ...variant, cmsSentAt: exportedAt,
+    cmsExportMetadata: normalizeCmsExportMetadata(exportMetadata ?? variant.cmsExportMetadata ?? project.cmsExportMetadata),
+  }, destination);
   const previous = readCmsPreviewRecord(variant.cmsDraftId);
   if (previous?.projectId === projectId && previous.outputId === outputId) record.createdAt = previous.createdAt;
   if (!saveCmsPreviewRecord(record)) { notify('Couldn’t prepare the CMS preview'); return false; }
   variant.cmsDraftId = record.id;
   variant.cmsDestinationId = destination?.id || '';
+  variant.cmsExportMetadata = { ...record.exportMetadata };
   variant.cmsSentAt = exportedAt;
   variant.cmsSentContent = richEditor.markSent();
   project.updatedAt = variant.cmsSentAt;

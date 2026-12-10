@@ -1,3 +1,4 @@
+import { metadataWithProjectKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -22,6 +23,8 @@ function setup({ selectedOutputId = 'one', active = true, storageFails = false }
   const calls = { persisted: [], savedDrafts: 0, dashboard: 0, outputs: [], opened: [], actions: 0 };
   let configuration;
   const context = createContext({
+    metadataWithProjectKeywords,
+
     projects: [project, other], activeProjectId: active ? project.id : other.id, storageKey: 'projects', projectOutputs, outputIsReady,
     createAudienceSimilarityDialog(options) { configuration = options; return {}; },
     localStorage: { setItem(key, value) { if (storageFails) throw new Error('Storage unavailable'); calls.persisted.push({ key, value: JSON.parse(value) }); } },
@@ -176,4 +179,20 @@ test('ordinary main-editor navigation still flushes pending changes', () => {
   const state = ui.context.openEditor(saved);
   assert.equal(ui.calls.flushes, 1);
   assert.equal(state.project, saved);
+});
+
+
+test('similarity popup edits preserve exact manual project keywords instead of generated SEO terms', () => {
+  const ui = setup({ selectedOutputId: 'two' });
+  const raw = '  Primary Topic, Secondary Topic  ';
+  ui.project.ownMaterialOutputId = 'original-material';
+  ui.project.keywordsRequired = true;
+  ui.project.keywords = raw;
+  const changes = patch();
+  changes.metadata.seoKeywords = 'automatically, extracted';
+  assert.equal(ui.save(ui.project.outputs[1], changes), true);
+  assert.equal(ui.project.outputs[1].metadata.seoKeywords, raw);
+  assert.equal(ui.calls.persisted[0].value[0].outputs[1].metadata.seoKeywords, raw);
+  assert.equal(ui.calls.opened[0].value.metadata.seoKeywords, raw);
+  assert.equal(changes.metadata.seoKeywords, 'automatically, extracted', 'Saving must not mutate the popup patch object');
 });

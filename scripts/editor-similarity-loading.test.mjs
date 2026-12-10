@@ -1,3 +1,4 @@
+import { requiresProjectKeywords, hasRequiredKeywords, projectKeywords, metadataWithProjectKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -83,6 +84,8 @@ function setup() {
   const opened = [];
   const sentTargets = [];
   const context = createContext({
+    requiresProjectKeywords, hasRequiredKeywords, projectKeywords, metadataWithProjectKeywords,
+
     window, document,
     ResizeObserver: class { observe() {} },
     tokenNumber: () => 24,
@@ -332,5 +335,37 @@ test('a pending or empty draft cannot open a previously exported CMS page', () =
     action.dispatch('click');
     assert.deepEqual(ui.opened, []);
     assert.equal(ui.sent, 0);
+  }
+});
+
+
+test('keywords-only edits restore Send and the signature preserves raw input with a stable empty share slot', () => {
+  const ui = setup();
+  const raw = '  Primary Topic, Secondary Topic  ';
+  ui.editor.open({ ...ui.draft, shareText: '', keywordsRequired: true, keywords: raw });
+  const signature = ui.editor.markSent();
+  const saved = JSON.parse(signature);
+  assert.equal(saved[2], '');
+  assert.deepEqual(saved[3], { keywords: raw });
+  assert.equal(ui.get('#editor-wordpress-label').textContent, 'Open in Your CMS');
+  ui.editor.setKeywords({ id: ui.draft.id, keywordsRequired: true, keywords: 'New topic, Other topic' });
+  assert.equal(ui.get('#editor-wordpress-label').textContent, 'Send to your CMS');
+  assert.equal(ui.editor.canSend(), true);
+  assert.equal(ui.editor.canOpenCms(), false);
+  ui.editor.setKeywords({ id: ui.draft.id, keywordsRequired: true, keywords: raw });
+  assert.equal(ui.editor.canOpenCms(), true, 'Returning to the exported keyword value restores the sent state');
+  ui.editor.setKeywords({ id: 'different-project', keywordsRequired: true, keywords: 'must not leak' });
+  assert.equal(ui.editor.canOpenCms(), true);
+});
+
+
+test('an empty legacy keyword requirement does not invalidate the automatic-SEO CMS sent signature', () => {
+  const ui = setup();
+  const signature = ui.editor.markSent();
+  for (const keywords of [undefined, '', ' , \u200B, ']) {
+    ui.editor.close();
+    ui.editor.open({ ...ui.draft, keywordsRequired: true, keywords, cmsSentAt: 100, cmsSentContent: signature });
+    assert.equal(ui.editor.canOpenCms(), true);
+    assert.equal(ui.get('#editor-wordpress-label').textContent, 'Open in Your CMS');
   }
 });

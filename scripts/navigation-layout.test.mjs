@@ -57,7 +57,7 @@ class Node {
 function setup(t, { mobile = false, workspace = false, reducedMotion = true } = {}) {
   const previous = Object.fromEntries(['document', 'window', 'MutationObserver', 'getComputedStyle'].map(key => [key, globalThis[key]]));
   t.after(() => Object.assign(globalThis, previous));
-  const selectors = ['show-sources', 'editor-sources', 'show-new-variant', 'composer-tools', 'show-variants', 'composer-outputs', 'show-profile', 'account-controls', 'show-role', 'profile-menu', 'navigation-drawer', 'toggle-navigation-drawer', 'new-project', 'home', 'new-project-tooltip', 'sources-tooltip', 'account-tooltip', 'workspace-app', 'mobile-workspace-utilities', 'sidebar-header', 'workspace-navigation'];
+  const selectors = ['show-keywords', 'project-keywords-panel', 'project-keywords-input', 'keywords-tooltip', 'show-sources', 'editor-sources', 'show-new-variant', 'composer-tools', 'show-variants', 'composer-outputs', 'show-profile', 'account-controls', 'show-role', 'profile-menu', 'navigation-drawer', 'toggle-navigation-drawer', 'new-project', 'home', 'new-project-tooltip', 'sources-tooltip', 'account-tooltip', 'workspace-app', 'mobile-workspace-utilities', 'sidebar-header', 'workspace-navigation'];
   const nodes = Object.fromEntries(selectors.map(id => [`#${id}`, new Node()]));
   const doc = new Node();
   doc.body = new Node(); doc.documentElement = new Node();
@@ -73,6 +73,10 @@ function setup(t, { mobile = false, workspace = false, reducedMotion = true } = 
   nodes['#navigation-drawer'].append(nodes['#workspace-navigation']);
   nodes['#workspace-navigation'].append(nodes['#new-project']);
   nodes['#workspace-navigation'].append(nodes['#editor-sources']);
+  nodes['#workspace-navigation'].append(nodes['#show-keywords']);
+  nodes['#workspace-navigation'].append(nodes['#project-keywords-panel']);
+  nodes['#project-keywords-panel'].append(nodes['#project-keywords-input']);
+  nodes['#project-keywords-panel'].querySelector = selector => selector.includes('#project-keywords-form:not([hidden])') ? nodes['#project-keywords-input'] : null;
   nodes['#navigation-drawer'].append(nodes['#account-controls']);
   nodes['#account-controls'].append(nodes['#show-role']);
   nodes['#account-controls'].append(nodes['#show-profile']);
@@ -94,9 +98,11 @@ function setup(t, { mobile = false, workspace = false, reducedMotion = true } = 
   });
   let opened = 0;
   let closed = 0;
-  const navigation = createRailNavigation({ onSourcesOpen() { opened++; }, onSourcesClose() { closed++; } });
+  let keywordsOpened = 0;
+  let keywordsClosed = 0;
+  const navigation = createRailNavigation({ onSourcesOpen() { opened++; }, onSourcesClose() { closed++; }, onKeywordsOpen() { keywordsOpened++; }, onKeywordsClose() { keywordsClosed++; } });
   const deliverLayoutMutation = async () => { await Promise.resolve(); for (const callback of observers) callback(); };
-  return { nodes, doc, media, navigation, deliverLayoutMutation, opened: () => opened, closed: () => closed };
+  return { nodes, doc, media, navigation, deliverLayoutMutation, opened: () => opened, closed: () => closed, keywordsOpened: () => keywordsOpened, keywordsClosed: () => keywordsClosed };
 }
 
 for (const mobile of [false, true]) {
@@ -260,5 +266,37 @@ for (const mobile of [true, false]) {
     assert.equal(ui.closed(), mobile ? 1 : 0);
     assert.equal(panel.parentElement, ui.nodes['#workspace-navigation'], 'a dismissed mobile Sources panel returns to its original container');
     assert.equal(ui.doc.activeElement, mobile ? trigger : inside);
+  });
+}
+
+for (const mobile of [false, true]) {
+  test(`Keywords uses the shared rail and preserves entered text on ${mobile ? 'mobile' : 'desktop'}`, async t => {
+    const ui = setup(t, { mobile, workspace: true });
+    const panel = ui.nodes['#project-keywords-panel'];
+    const input = ui.nodes['#project-keywords-input'];
+    const trigger = ui.nodes['#show-keywords'];
+    input.value = 'basketball, NBA awards';
+    ui.navigation.open('keywords');
+    await ui.deliverLayoutMutation();
+    assert.equal(panel.hidden, false);
+    assert.equal(panel.inert, false);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'true');
+    assert.equal(ui.doc.activeElement, input, 'opening Project Settings places focus on its first visible editable control');
+    assert.equal(ui.keywordsOpened(), 1);
+    assert.equal(panel.parentElement, ui.nodes[mobile ? '#workspace-app' : '#workspace-navigation']);
+    ui.navigation.closeTransient();
+    assert.equal(panel.hidden, false, 'a workspace transient dismissal does not discard the Keywords panel');
+    ui.navigation.open('sources');
+    assert.equal(panel.hidden, true, 'opening another rail panel dismisses Keywords');
+    assert.equal(panel.inert, true);
+    assert.equal(ui.keywordsClosed(), 1);
+    assert.equal(panel.parentElement, ui.nodes['#workspace-navigation']);
+    ui.navigation.open('keywords');
+    assert.equal(input.value, 'basketball, NBA awards');
+    ui.doc.fire('keydown', { key: 'Escape' });
+    assert.equal(panel.hidden, true);
+    assert.equal(trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(ui.doc.activeElement, trigger);
+    assert.equal(ui.keywordsClosed(), 2);
   });
 }

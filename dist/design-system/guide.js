@@ -19,7 +19,7 @@ import { createProjectAudienceSuggestions } from '../project-audience-suggestion
 import { createToolDropdowns } from '../tool-dropdowns.js?v=20261119-trend-hunter';
 import { createToolFavorites } from '../tool-favorites.js?v=20261119-voice-favorites';
 import { populateDraftOptions } from '../draft-options.js?v=20261119-trend-hunter';
-import { iconInventory } from './icon-inventory.js?v=20261111-audience-name-variation';
+import { iconInventory } from './icon-inventory.js?v=20261210-project-settings-fields';
 import { tokenNumber } from './runtime.js?v=20261029-revision-indicator-location';
 import { createOutputBadges, populateOutputContent } from '../outputs.js?v=20261120-chip-tooltips';
 import { createDraftSourcesPopover } from '../draft-sources-popover.js?v=20261120-chip-tooltips';

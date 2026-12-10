@@ -1,3 +1,4 @@
+import { hasRequiredKeywords, draftKeywordContext, captureDraftKeywords, metadataWithProjectKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import { openEditorOutputs, reopenEditorOutput, closeEditorOutput } from '../dist/editor-tab-state.js';
 import assert from 'node:assert/strict';
@@ -37,6 +38,9 @@ function draftFlow({ project: savedProject, now: initialNow = 1000, active = tru
   const composer = { hidden: !active };
   const dialog = { open: false };
   const context = createContext({
+    captureDraftKeywords, metadataWithProjectKeywords,
+    keywordsField: { render() {}, close() {}, validate: (project, output) => hasRequiredKeywords(draftKeywordContext(project, output)) },
+
     projects: [project], activeProjectId: active ? project.id : null,
     $: selector => {
       const control = { '#create-output': button, '#review-output': reviewButton, '#composer': composer, '#new-project-dialog': dialog }[selector];
@@ -127,6 +131,83 @@ test('Draft starts immediately and creates the batch after ten seconds without a
   await ui.advance(60000);
   assert.equal(ui.project.outputs[0].wordCountNoticePending, true, 'Elapsed time never dismisses a completed draft notice');
   assert.deepEqual(ui.calls.populated, ['one', 'two']);
+});
+
+
+test('successful drafting retains project keywords across generated, queued and existing drafts', async () => {
+  const keywords = ' City hall, public input, City hall ';
+  const ui = draftFlow({ project: {
+    id: 'project', keywordsRequired: true, keywords,
+    metadata: { seoKeywords: keywords, author: 'Local reporter' },
+    selectedOutputIds: ['one'],
+    outputs: [
+      { id: 'one', title: 'First draft', status: 'pending', editorialDirection: 'Explain the meeting' },
+      { id: 'two', title: 'Queued draft', status: 'pending', editorialDirection: 'Explain the next steps' },
+      { id: 'existing', title: 'Previous draft', status: 'ready', draftText: 'Previous story.', keywords: 'Housing, tenants', metadata: { seoKeywords: 'Housing, tenants' } },
+    ],
+  } });
+  ui.run();
+  assert.equal(ui.project.keywords, keywords, 'Starting the job must retain project keywords');
+  assert.equal(ui.project.outputs[0].keywords, keywords);
+  await ui.advance(10000);
+  assert.equal(ui.project.keywords, keywords);
+  assert.equal(ui.project.metadata.seoKeywords, keywords);
+  assert.equal(ui.project.metadata.author, 'Local reporter');
+  assert.equal(ui.project.outputs[0].status, 'ready');
+  assert.equal(ui.project.outputs[1].status, 'pending');
+  for (const output of ui.project.outputs.slice(0, 2)) {
+    assert.equal(output.keywords, keywords);
+    assert.equal(output.metadata.seoKeywords, keywords);
+  }
+  assert.equal(ui.project.outputs[2].keywords, keywords);
+  assert.equal(ui.project.outputs[2].metadata.seoKeywords, keywords);
+
+  const restored = draftFlow({ project: clone(ui.calls.saved.at(-1)), now: ui.now() });
+  restored.project.selectedOutputIds = ['two'];
+  restored.run();
+  assert.deepEqual(Array.from(restored.project.outputProcessing.ids), ['two'], 'A previously queued recipe can reuse saved project keywords after reload');
+  await restored.advance(10000);
+  assert.equal(restored.project.keywords, keywords);
+  assert.equal(restored.project.outputs[1].status, 'ready');
+  assert.equal(restored.project.outputs[1].metadata.seoKeywords, keywords);
+  assert.equal(restored.calls.saved.at(-1).outputs[0].metadata.seoKeywords, keywords);
+  assert.equal(restored.calls.saved.at(-1).outputs[1].metadata.seoKeywords, keywords);
+});
+
+test('canceling generation preserves project keywords for the next attempt', async () => {
+  const ui = draftFlow();
+  ui.project.keywordsRequired = true;
+  ui.project.keywords = 'School board, public proposal';
+  ui.project.metadata = { seoKeywords: ui.project.keywords };
+  ui.run();
+  ui.project.outputs[0].editorialDirection = 'A changed request';
+  await ui.advance(10000);
+  assert.equal(ui.project.outputProcessing, undefined);
+  assert.equal(ui.calls.populated.length, 0);
+  assert.equal(ui.project.keywords, 'School board, public proposal');
+  assert.equal(ui.project.metadata.seoKeywords, 'School board, public proposal');
+  assert.equal(ui.calls.saved.at(-1).keywords, 'School board, public proposal');
+});
+
+test('completing a revision preserves saved project keywords', async () => {
+  const ui = draftFlow();
+  ui.project.keywordsRequired = true;
+  ui.project.keywords = 'Upcoming meeting, budget';
+  ui.project.metadata = { seoKeywords: ui.project.keywords };
+  Object.assign(ui.project.outputs[0], {
+    status: 'ready', draftText: 'The existing story.', keywords: ui.project.keywords,
+    metadata: { seoKeywords: ui.project.keywords },
+  });
+  ui.project.outputProcessing = { kind: 'revision', ids: ['one'], openOutputId: 'one', instructions: 'Clarify the timeline', requestedAt: 1000, readyAt: 11000 };
+  ui.resume();
+  await ui.advance(10000);
+  assert.equal(ui.project.outputProcessing, undefined);
+  assert.equal(ui.calls.revised.length, 1);
+  assert.equal(ui.project.keywords, 'Upcoming meeting, budget');
+  assert.equal(ui.project.metadata.seoKeywords, 'Upcoming meeting, budget');
+  assert.equal(ui.project.outputs[0].keywords, 'Upcoming meeting, budget');
+  assert.equal(ui.project.outputs[0].metadata.seoKeywords, 'Upcoming meeting, budget');
+  assert.equal(ui.calls.saved.at(-1).keywords, 'Upcoming meeting, budget');
 });
 
 test('duplicate Draft actions and timer resumes keep one generation job', async () => {
@@ -418,6 +499,7 @@ function noticeFlow(savedProject) {
     return nodes.get(selector);
   };
   const context = createContext({
+    captureDraftKeywords,
     projects: [project], activeProjectId: project.id,
     $, openEditorOutputs, reopenEditorOutput, closeEditorOutput, projectOutputs, selectedPendingOutputs, outputIsReady,
     document: { body: get('body'), querySelector: selector => { assert.equal(selector, 'dialog[open]'); return dialogOpen ? {} : null; } },

@@ -75,13 +75,15 @@ export function createRailPanelTransition(panel, { trigger, motionQuery, readTok
   };
 }
 
-export function createRailNavigation({ onSourcesOpen, onSourcesClose, onNewVariantOpen, onVariantsOpen, onOpen }) {
+export function createRailNavigation({ onSourcesOpen, onSourcesClose, onKeywordsOpen, onKeywordsClose, onNewVariantOpen, onVariantsOpen, onOpen }) {
   const panels = {
-    sources: { trigger: document.querySelector('#show-sources'), panel: document.querySelector('#editor-sources') },
+    sources: { trigger: document.querySelector('#show-sources'), panel: document.querySelector('#editor-sources'), rail: true },
+    keywords: { trigger: document.querySelector('#show-keywords'), panel: document.querySelector('#project-keywords-panel'), rail: true },
     newVariant: { trigger: document.querySelector('#show-new-variant'), panel: document.querySelector('#composer-tools'), mobileOnly: true },
     variants: { trigger: document.querySelector('#show-variants'), panel: document.querySelector('#composer-outputs'), mobileOnly: true },
     profile: { trigger: document.querySelector('#show-profile'), panel: document.querySelector('#profile-menu') },
   };
+  for (const [name, { trigger, panel }] of Object.entries(panels)) if (!trigger || !panel) delete panels[name];
   const sidebar = document.querySelector('#navigation-drawer');
   const drawerToggle = document.querySelector('#toggle-navigation-drawer');
   const newProject = document.querySelector('#new-project');
@@ -100,16 +102,21 @@ export function createRailNavigation({ onSourcesOpen, onSourcesClose, onNewVaria
   const tooltips = [
     { trigger: newProject, tooltip: document.querySelector('#new-project-tooltip') },
     { trigger: panels.sources.trigger, tooltip: document.querySelector('#sources-tooltip') },
+    { trigger: panels.keywords?.trigger, tooltip: document.querySelector('#keywords-tooltip') },
     { trigger: panels.profile.trigger, tooltip: document.querySelector('#account-tooltip') },
-  ];
+  ].filter(({ trigger, tooltip }) => trigger && tooltip);
   let drawerOpen = false;
   let active = null;
-  const sourcesHome = document.createComment('Sources panel home');
-  panels.sources.panel.before(sourcesHome);
-  const sourcesTransition = createRailPanelTransition(panels.sources.panel, {
-    trigger: panels.sources.trigger,
-    onHidden: () => sourcesHome.after(panels.sources.panel),
-  });
+  const railTransitions = new Map();
+  for (const [name, { trigger, panel, rail }] of Object.entries(panels)) {
+    if (!rail) continue;
+    const panelHome = document.createComment(`${name} panel home`);
+    panel.before(panelHome);
+    railTransitions.set(name, createRailPanelTransition(panel, {
+      trigger,
+      onHidden: () => panelHome.after(panel),
+    }));
+  }
 
   function hideTooltips() { for (const { tooltip } of tooltips) tooltip.hidden = true; }
   function showTooltip(trigger, tooltip) {
@@ -131,10 +138,11 @@ export function createRailNavigation({ onSourcesOpen, onSourcesClose, onNewVaria
     if (!name || !panels[name]) return;
     const { trigger, panel, mobileOnly } = panels[name];
     if (mobileOnly) delete panel.dataset.mobileOpen;
-    else if (name === 'sources') sourcesTransition.setVisible(false, { animate: animate && !mobileTopBar() });
+    else if (railTransitions.has(name)) railTransitions.get(name).setVisible(false, { animate: animate && !mobileTopBar() });
     else panel.hidden = true;
     trigger.setAttribute('aria-expanded', 'false');
     if (name === 'sources') onSourcesClose?.();
+    if (name === 'keywords') onKeywordsClose?.();
     if (active === name) active = null;
     if (restoreFocus) trigger.focus({ preventScroll: true });
   }
@@ -163,16 +171,18 @@ export function createRailNavigation({ onSourcesOpen, onSourcesClose, onNewVaria
     if (active === name) return;
     close();
     onOpen?.();
-    if (name === 'sources') onSourcesOpen();
+    if (name === 'sources') onSourcesOpen?.();
+    if (name === 'keywords') onKeywordsOpen?.();
     if (name === 'newVariant') onNewVariantOpen?.();
     if (name === 'variants') onVariantsOpen?.();
-    // Keep the mobile Sources panel outside the navigation layout and above the backdrop.
-    if (name === 'sources' && mobileTopBar()) document.querySelector('#workspace-app').append(panels.sources.panel);
+    // Keep mobile rail panels outside the navigation layout and above the backdrop.
+    if (panels[name].rail && mobileTopBar()) document.querySelector('#workspace-app').append(panels[name].panel);
     if (panels[name].mobileOnly) panels[name].panel.dataset.mobileOpen = 'true';
-    else if (name === 'sources') sourcesTransition.setVisible(true, { animate: !mobileTopBar() });
+    else if (railTransitions.has(name)) railTransitions.get(name).setVisible(true, { animate: !mobileTopBar() });
     else panels[name].panel.hidden = false;
     panels[name].trigger.setAttribute('aria-expanded', 'true');
     active = name;
+    if (name === 'keywords') panels[name].panel.querySelector('#project-keywords-form:not([hidden]) #project-keywords-input:not([readonly]):not(:disabled), #project-keywords-form:not([hidden]) #project-keywords-save.secondary-button:not(:disabled), #project-distribution-role-trigger:not(:disabled)')?.focus({ preventScroll: true });
   }
 
   drawerToggle.addEventListener('click', () => setDrawer(false, true));
@@ -198,7 +208,7 @@ export function createRailNavigation({ onSourcesOpen, onSourcesClose, onNewVaria
       if (!['ArrowRight', 'ArrowDown'].includes(event.key)) return;
       event.preventDefault();
       open(name);
-      const focusSelector = name === 'sources' ? '.editor-source-open' : name === 'newVariant' ? '.tool-dropdown-trigger' : name === 'variants' ? '.output-open:not(:disabled)' : '.profile-navigation';
+      const focusSelector = name === 'sources' ? '.editor-source-open' : name === 'keywords' ? '#project-keywords-form:not([hidden]) #project-keywords-input:not([readonly]):not(:disabled), #project-keywords-form:not([hidden]) #project-keywords-save.secondary-button:not(:disabled), #project-distribution-role-trigger:not(:disabled)' : name === 'newVariant' ? '.tool-dropdown-trigger' : name === 'variants' ? '.output-open:not(:disabled)' : '.profile-navigation';
       (panel.querySelector(focusSelector) || panel.querySelector('[data-close-navigation]'))?.focus();
     });
   }
@@ -238,5 +248,5 @@ export function createRailNavigation({ onSourcesOpen, onSourcesClose, onNewVaria
   layoutObserver.observe(home, { attributes: true, attributeFilter: ['hidden'] });
   layoutObserver.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   syncLayout();
-  return { close, open, closeTransient() { if (active !== 'sources') close(); }, closeDrawer: () => setDrawer(false) };
+  return { close, open, closeTransient() { if (!panels[active]?.rail) close(); }, closeDrawer: () => setDrawer(false) };
 }

@@ -1,6 +1,6 @@
 import { tokenNumber } from './design-system/runtime.js?v=20261026-drafting-card-size';
 
-export function createEditorPopover({ container, trigger, popover, dismiss, onOpen = () => {}, onDismiss = () => {}, resetScroll = false, compact = false }) {
+export function createEditorPopover({ container, trigger, popover, dismiss, onOpen = () => {}, onDismiss = () => {}, resetScroll = false, compact = false, bindTrigger = true }) {
   let activeTrigger = trigger;
   let manualDismiss = false;
   let dismissCallback = onDismiss;
@@ -90,7 +90,7 @@ export function createEditorPopover({ container, trigger, popover, dismiss, onOp
     return openFor(nextTrigger, options);
   }
 
-  trigger.addEventListener('click', () => toggleFor(trigger));
+  if (bindTrigger) trigger.addEventListener('click', () => toggleFor(trigger));
   dismiss.addEventListener('click', () => dismissPopover());
   document.addEventListener('pointerdown', event => {
     if (!popover.hidden && !manualDismiss && !popover.contains(event.target) && !activeTrigger.contains(event.target)) close();

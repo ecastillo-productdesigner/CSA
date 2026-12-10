@@ -8,7 +8,7 @@ import { bindTabSelection } from './selection-controls.js?v=20261026-drafting-ca
 import { createTabPanelTransition } from './tab-panel-transition.js?v=20261026-drafting-card-size';
 
 export function createToolDropdowns({ root = document, favoritesStore = toolFavorites, notify = () => {}, audienceSuggestions = null, draftOptionsProvider = null, createSuggestionAnimation = createAudienceSuggestingAnimation } = {}) {
-  const controls = [...root.querySelectorAll('.composer-field, .results-sort-field, .results-source-field, .feedback-select-field, .editor-style-field, .word-count-field')].map(field => {
+  const controls = [...root.querySelectorAll('.composer-field, .results-sort-field, .results-source-field, .feedback-select-field, .send-metadata-field, .editor-style-field, .word-count-field')].map(field => {
     const select = field.querySelector('select');
     const label = field.dataset.label;
     const draftSetting = field.matches('.composer-field') && ['Format', 'Audience', 'Voice'].includes(label);
@@ -36,7 +36,8 @@ export function createToolDropdowns({ root = document, favoritesStore = toolFavo
       return { connected: () => field.isConnected, contains: target => field.contains(target), close() {}, refresh };
     }
     const editorStyle = field.matches('.editor-style-field');
-    const floating = field.matches('.feedback-select-field') || editorStyle || sourceFilter;
+    const exportField = field.matches('.send-metadata-field');
+    const floating = field.matches('.feedback-select-field') || exportField || editorStyle || sourceFilter;
     const inWorkspacePanel = Boolean(field.closest('#composer-tools, .composer-tools'));
     const mobileWorkspacePanel = () => inWorkspacePanel && window.matchMedia(breakpointQuery()).matches;
     const placeholder = field.dataset.placeholder || (draftSetting ? label : ['format', 'audience', 'voice'].includes(key) ? `Select ${label}` : label);
@@ -48,7 +49,7 @@ export function createToolDropdowns({ root = document, favoritesStore = toolFavo
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-controls', `${select.id}-options`);
     const text = document.createElement('span');
-    const singleChevron = draftSetting || sourceFilter || field.matches('.results-sort-field');
+    const singleChevron = draftSetting || sourceFilter || exportField || field.matches('.results-sort-field');
     const chevron = createIcon(singleChevron ? 'keyboard_arrow_down' : 'unfold_less', 'tool-dropdown-chevron');
     trigger.append(text, chevron);
     const fieldLabel = field.querySelector('.composer-field-label');
@@ -325,7 +326,7 @@ export function createToolDropdowns({ root = document, favoritesStore = toolFavo
       text.textContent = closedReady ? readyLabel : select.value && selected ? selected.textContent : placeholder;
       trigger.title = closedReady ? readyLabel : select.title;
       trigger.setAttribute('aria-busy', String(busy));
-      trigger.setAttribute('aria-label', busy ? 'Audience: Suggesting Audiences' : closedReady ? `Audience: ${readyLabel}` : select.value || (draftSetting && placeholder !== label) ? `${label}: ${text.textContent}` : text.textContent);
+      trigger.setAttribute('aria-label', busy ? 'Audience: Suggesting Audiences' : closedReady ? `Audience: ${readyLabel}` : select.value || exportField || (draftSetting && placeholder !== label) ? `${label}: ${text.textContent}` : text.textContent);
       if (triggerAnimation) triggerAnimation.element.hidden = !closedBusy;
     }
     function renderSuggestionState() {
@@ -501,7 +502,7 @@ export function createToolDropdowns({ root = document, favoritesStore = toolFavo
         : select.value && selected ? selected.textContent : placeholder;
       text.textContent = selectedLabel;
       const accessibleLabel = sourceFilter ? selectedPublications.join(', ') || 'All sources' : selectedLabel;
-      trigger.setAttribute('aria-label', select.value || (draftSetting && placeholder !== label) ? `${label}: ${accessibleLabel}` : accessibleLabel);
+      trigger.setAttribute('aria-label', select.value || exportField || (draftSetting && placeholder !== label) ? `${label}: ${accessibleLabel}` : accessibleLabel);
       if (sourceFilter) trigger.title = accessibleLabel;
       // One audience value can occur in several source generations. Track the
       // clicked occurrence separately so only that row receives a checkmark.

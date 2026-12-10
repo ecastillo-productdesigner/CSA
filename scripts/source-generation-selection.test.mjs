@@ -1,3 +1,4 @@
+import { saveProjectKeywords, hasRequiredKeywords, draftKeywordContext, captureDraftKeywords, metadataWithProjectKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -26,7 +27,7 @@ const production = [
   productionSection("$('.create-variant').addEventListener('click'", "\n$('#output-list').addEventListener"),
 ].join('\n');
 
-function setup(project, { onFlush = () => {}, onRenderSources = () => ({ selectionChanged: false }), hasContent = true, libraryProjects = [] } = {}) {
+function setup(project, { onFlush = () => {}, onRenderSources = () => ({ selectionChanged: false }), hasContent = true, libraryProjects = [], validateKeywords = null } = {}) {
   const classes = new Set();
   const controls = new Map([
     ['#composer', { hidden: false, classList: { contains: name => classes.has(name) } }],
@@ -45,10 +46,13 @@ function setup(project, { onFlush = () => {}, onRenderSources = () => ({ selecti
     });
   }
   const handlers = new Map();
-  const create = { disabled: false, focus() {}, addEventListener: (name, handler) => handlers.set(name, handler) };
+  const create = { disabled: false, focus() {}, click: () => handlers.get('click')?.(), addEventListener: (name, handler) => handlers.set(name, handler) };
   controls.set('.create-variant', create);
-  const view = { callbacks: null, events: [], persisted: [], canvas: [], opened: [], panelRenders: [], savedDraftRenders: [] };
+  const view = { callbacks: null, events: [], persisted: [], canvas: [], opened: [], panelRenders: [], savedDraftRenders: [], keywordRenders: [] };
   const context = createContext({
+    hasRequiredKeywords, captureDraftKeywords, metadataWithProjectKeywords,
+    keywordsField: { render(current) { view.keywordRenders.push(structuredClone(current)); }, close() {}, validate: (project, output, resume) => validateKeywords ? validateKeywords(project, output, resume) : hasRequiredKeywords(draftKeywordContext(project, output)) },
+
     projects: [project, ...libraryProjects], activeProjectId: project.id, sampleSearchSources, sourceIdentityKey,
     $: selector => {
       assert.ok(controls.has(selector), `Unexpected app selector ${selector}`);
@@ -266,6 +270,7 @@ test('canceling a pending search source from Sources removes its temporary row a
 
 test('applying saved settings enables Add to List for a title-only material source and captures its settings', () => {
   const state = project([]);
+  state.keywords = 'Interview notes';
   const material = {
     id: 'title-only-material', title: 'A title without body text', titleProvided: true,
     ownMaterial: true, status: 'ready', document: { ops: [{ insert: '\n' }] }, draftText: '',
@@ -311,6 +316,7 @@ test('applying saved settings enables Add to List for a title-only material sour
 
 test('a blank own-material editor can configure a recipe from another selected project source', () => {
   const state = project([source('Selected interview notes'), source('Unchecked notes', false)]);
+  state.keywords = 'Interview notes';
   const material = { id: 'blank-material', title: 'Untitled story', ownMaterial: true, status: 'ready', draftText: '', sourceSnapshots: [] };
   state.outputs.push(material);
   state.selectedOutputId = material.id;
@@ -349,4 +355,97 @@ test('selected sources do not bypass missing settings or processing, and a saved
   assert.equal(ui.create.title, 'Select a source first');
   ui.createDraft();
   assert.equal(state.outputs.length, 0);
+});
+
+
+test('own-material Add to List rejects missing keywords without clearing settings or creating a recipe', () => {
+  for (const keywords of [undefined, '', ' , \u200B, ']) {
+    const state = project([source('Interview')]);
+    state.keywordsRequired = true;
+    state.keywords = keywords;
+    const ui = setup(state);
+    ui.controls.get('#composer-editorial-direction').value = 'Keep this direction';
+    ui.refresh();
+    assert.equal(ui.create.disabled, false, 'An otherwise ready action must allow validation feedback');
+    ui.createDraft();
+    assert.equal(state.outputs.length, 0);
+    assert.equal(ui.persisted.length, 0);
+    assert.equal(ui.opened.length, 0);
+    assert.equal(ui.controls.get('#composer-format').value, 'standard');
+    assert.equal(ui.controls.get('#composer-editorial-direction').value, 'Keep this direction');
+    assert.equal(state.keywords, keywords, 'Rejected application must preserve the exact input');
+  }
+});
+
+test('own-material Add to List retains project keywords for new, original and queued drafts', () => {
+  const raw = '  Luka Dončić, Dallas Mavericks , NBA Awards  ';
+  const queuedKeywords = 'League standings, Playoffs';
+  const state = project([source('Interview')]);
+  state.ownMaterialOutputId = 'original';
+  state.keywordsRequired = true;
+  state.keywords = raw;
+  state.metadata = { seoKeywords: raw, author: 'Sports reporter' };
+  state.outputs = [
+    { id: 'original', title: 'Original interview', ownMaterial: true, status: 'ready', draftText: 'Original interview.', metadata: { seoKeywords: raw } },
+    { id: 'queued', title: 'Queued draft', status: 'pending', keywords: queuedKeywords, metadata: { seoKeywords: queuedKeywords } },
+  ];
+  saveProjectKeywords(state, raw);
+  const ui = setup(state);
+  ui.refresh();
+  ui.createDraft();
+  assert.equal(state.outputs.length, 3);
+  assert.equal(state.outputs[0].status, 'pending');
+  assert.equal(state.outputs[0].keywords, raw);
+  assert.equal(state.outputs[0].metadata.seoKeywords, raw);
+  assert.equal(state.outputs[1].keywords, raw);
+  assert.equal(state.outputs[1].metadata.seoKeywords, raw);
+  assert.equal(state.outputs[2].keywords, raw);
+  assert.equal(state.outputs[2].metadata.seoKeywords, raw);
+  assert.equal(state.keywords, raw);
+  assert.equal(state.metadata.seoKeywords, raw);
+  assert.equal(state.metadata.author, 'Sports reporter');
+  assert.equal(ui.keywordRenders.at(-1).keywords, raw, 'The Keywords panel keeps the project value');
+  const saved = ui.persisted.at(-1);
+  assert.equal(saved.keywords, raw);
+  assert.deepEqual(saved.outputs.map(output => output.keywords), [raw, raw, raw]);
+  assert.deepEqual(saved.outputs.map(output => output.metadata.seoKeywords), [raw, raw, raw]);
+});
+
+
+test('saving the first Add to List keyword prompt resumes once with the chosen settings and later additions reuse them', () => {
+  const state = project([source('Interview')]);
+  state.ownMaterialOutputId = 'original';
+  state.keywordsRequired = true;
+  state.keywords = '';
+  let resume;
+  let prompts = 0;
+  const ui = setup(state, {
+    validateKeywords(project, output, continueAction) {
+      if (hasRequiredKeywords(project)) return true;
+      prompts += 1;
+      resume = continueAction;
+      return false;
+    },
+  });
+  ui.controls.get('#composer-editorial-direction').value = 'Explain the city budget';
+  ui.createDraft();
+  assert.equal(prompts, 1);
+  assert.equal(state.outputs.length, 0);
+  assert.equal(ui.controls.get('#composer-format').value, 'standard');
+  assert.equal(ui.controls.get('#composer-editorial-direction').value, 'Explain the city budget');
+  assert.equal(typeof resume, 'function', 'The prompt receives the exact Add to List continuation');
+  const raw = ' City budget, Public input ';
+  saveProjectKeywords(state, raw);
+  resume();
+  assert.equal(state.outputs.length, 1);
+  assert.equal(state.outputs[0].editorialDirection, 'Explain the city budget');
+  assert.equal(state.outputs[0].keywords, raw);
+  assert.equal(state.keywords, raw);
+  ui.controls.get('#composer-format').value = 'standard';
+  ui.controls.get('#composer-audience').value = 'millennial-pop-culture';
+  ui.refresh();
+  ui.createDraft();
+  assert.equal(prompts, 1, 'Saved project keywords do not prompt again');
+  assert.equal(state.outputs.length, 2);
+  assert.ok(state.outputs.every(output => output.keywords === raw));
 });

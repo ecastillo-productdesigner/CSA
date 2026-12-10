@@ -1,3 +1,4 @@
+import { captureDraftKeywords, metadataWithProjectKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -105,6 +106,7 @@ function setup(t, { target = null, active = null, projects = [], dialogOpen = tr
   document.querySelector = selector => selector === '#composer' ? composer : querySelector(selector);
   const calls = { searches: [], resultDisplays: [], navigation: [], resolve: [], saved: [], shown: [], sourcePanels: [], notifications: [], fileSaves: 0, resets: 0, editorCloses: 0, additionWaits: [], additionCounts: [], sourceRenders: [], sourceRenderOptions: [], deletedDocuments: [], duplicatePopups: [] };
   const context = createContext({
+    captureDraftKeywords, metadataWithProjectKeywords,
     partitionSourceAdditions, findDuplicateSource, sourceIdentityKey, sourceAlreadyAdded: { open: options => calls.duplicatePopups.push(options) },
     AbortController, setTimeout, crypto: { randomUUID }, document, classifyProjectSearchInput, sampleSearchSources, parseSourceLinks, formatSourceLinks, sourceLinkArticles, projectTitleFromSources, normalizeWordCount,
     projectOutputs, selectedOutputs, outputIsReady, outputWordCount, populateOutputContent, reviseSampleOutput, clearTimeout, prepareAudienceSimilarities,

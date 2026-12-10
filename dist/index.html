@@ -8,11 +8,11 @@
     <title>CSA — Your creative workspace</title>
     <link rel="icon" href="./favicon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="./vendor/quill-2.0.3.snow.css?v=20261026-ds-consolidation">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;icon_names=add_circle,arrow_forward,article,badge,check,chevron_forward,close,delete,description,draw,edit,edit_document,favorite,folder_open,format_bold,format_h2,format_h3,format_italic,format_list_bulleted,format_list_numbered,format_quote,format_underlined,keyboard_arrow_down,keyboard_arrow_up,link,link_2,menu,more_horiz,open_in_new,post_add,redo,right_panel_open,search,send,signpost,thumb_down,thumb_up,undo,unfold_less,upload,view_module,visibility,wand_stars&amp;display=block">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&amp;icon_names=add_circle,arrow_forward,article,badge,check,chevron_forward,close,delete,description,draw,edit,edit_document,favorite,folder_open,format_bold,format_h2,format_h3,format_italic,format_list_bulleted,format_list_numbered,format_quote,format_underlined,keyboard_arrow_down,keyboard_arrow_up,link,link_2,menu,more_horiz,open_in_new,post_add,redo,right_panel_open,search,send,signpost,thumb_down,thumb_up,tune,undo,unfold_less,upload,view_module,visibility,wand_stars&amp;display=block">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap">
     <link rel="stylesheet" href="./design-system/tokens.css?v=20261123-score-first">
-    <link rel="stylesheet" href="./styles.css?v=20261124-closable-tabs">
-    <script src="./demo-access.js?v=20261207-design-system-access-2" type="module"></script>
+    <link rel="stylesheet" href="./styles.css?v=20261210-project-settings-fields">
+    <script src="./demo-access.js?v=20261210-project-settings-fields" type="module"></script>
   </head>
   <body>
     <section class="demo-access" id="demo-access" aria-labelledby="demo-access-title" role="main">
@@ -41,6 +41,7 @@
     <a class="skip-link" href="#main">Skip to content</a>
 <span class="navigation-tooltip" id="new-project-tooltip" role="tooltip" hidden>New Project</span>
     <span class="navigation-tooltip" id="sources-tooltip" role="tooltip" hidden>Project Sources</span>
+    <span class="navigation-tooltip" id="keywords-tooltip" role="tooltip" hidden>Project Settings</span>
     <span class="navigation-tooltip" id="account-tooltip" role="tooltip" hidden>My account</span>
     <aside class="sidebar" id="navigation-drawer" aria-label="Main navigation" data-expanded="false" data-expandable="false" tabindex="-1">
       <div class="sidebar-header">
@@ -49,16 +50,38 @@
         <button class="icon-button drawer-toggle" id="toggle-navigation-drawer" type="button" aria-label="Close navigation drawer" aria-expanded="false" aria-controls="navigation-drawer"><span class="material-symbols-outlined" aria-hidden="true">right_panel_open</span></button>
       </div>
       <nav class="navigation" id="workspace-navigation" aria-label="Workspace">
+        <button class="icon-button nav-button" id="new-project" type="button" aria-label="New Project" aria-describedby="new-project-tooltip"><span class="material-symbols-outlined" aria-hidden="true">add_circle</span><span class="nav-label">New Project</span></button>
         <button class="icon-button nav-button mobile-workspace-trigger" id="show-new-variant" type="button" aria-label="New Draft" title="New Draft" aria-controls="composer-tools" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">post_add</span><span class="mobile-nav-label">New Draft</span></button>
         <button class="icon-button nav-button mobile-workspace-trigger" id="show-variants" type="button" aria-label="Content" title="Content" aria-controls="composer-outputs" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">article</span><span class="mobile-nav-label">Content</span></button>
         <button class="icon-button nav-button" id="show-sources" type="button" aria-label="Project Sources" aria-describedby="sources-tooltip" hidden aria-controls="editor-sources" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">folder_open</span><span class="nav-label">Project Sources</span><span class="mobile-nav-label">Sources</span></button>
-        <button class="icon-button nav-button" id="new-project" type="button" aria-label="New Project" aria-describedby="new-project-tooltip"><span class="material-symbols-outlined" aria-hidden="true">add_circle</span><span class="nav-label">New Project</span></button>
     <section class="recents-panel sources-panel" id="editor-sources" role="region" aria-label="Project Sources" hidden>
       <div class="mobile-panel-heading"><h2>Project Sources</h2><button class="icon-button" type="button" data-close-navigation="sources" aria-label="Close Project Sources panel"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
       <div class="sources-panel-content">
         <button class="secondary-button editor-add-source-button" id="editor-add-source-button" type="button" aria-haspopup="dialog" aria-controls="new-project-dialog">Add New Source</button>
         <p class="editor-source-selection-status" id="editor-source-selection-status" role="status"></p>
         <ul id="editor-source-list"></ul>
+      </div>
+    </section>
+        <button class="icon-button nav-button" id="show-keywords" type="button" aria-label="Project Settings" aria-describedby="keywords-tooltip" hidden aria-controls="project-keywords-panel" aria-expanded="false"><span class="material-symbols-outlined" aria-hidden="true">tune</span><span class="nav-label">Project Settings</span><span class="mobile-nav-label">Settings</span></button>
+    <section class="recents-panel sources-panel project-keywords-panel" id="project-keywords-panel" role="region" aria-labelledby="project-keywords-heading" hidden>
+      <h2 class="visually-hidden" id="project-keywords-heading">Project Settings</h2>
+      <div class="project-settings-fields">
+      <form class="project-keywords-form" id="project-keywords-form" novalidate>
+        <label class="composer-field-label" for="project-keywords-input">Keywords</label>
+        <p class="project-keywords-help" id="project-keywords-help">Used for every draft in this project.</p>
+        <textarea id="project-keywords-input" rows="3" autocomplete="off" aria-required="true" aria-describedby="project-keywords-help project-keywords-error" placeholder="Separate keywords with commas.&#10;Example: 'luka doncic, dallas mavericks, nba awards'"></textarea>
+        <p class="keywords-error" id="project-keywords-error" role="alert" hidden>Enter at least one keyword to continue.</p>
+        <button class="primary-button project-keywords-save" id="project-keywords-save" type="submit">Save Keywords</button>
+      </form>
+      <form class="project-distribution-form" id="project-distribution-form" novalidate>
+        <div class="send-metadata-field" data-label="Distribution role" data-placeholder="Not set">
+          <label class="composer-field-label" for="project-distribution-role-trigger">Distribution Role <span class="send-metadata-optional">(optional)</span></label>
+          <select id="project-distribution-role" aria-label="Distribution role" aria-describedby="project-distribution-help project-distribution-error" hidden><option value="">Not set</option><option>Deep Explainer</option><option>Bridge</option><option>API</option><option>None</option></select>
+        </div>
+        <p class="project-keywords-help project-distribution-help" id="project-distribution-help">Used as the default when exporting drafts in this project.</p>
+        <p class="keywords-error" id="project-distribution-error" role="alert" hidden></p>
+        <button class="primary-button project-keywords-save" id="project-distribution-save" type="submit" disabled>Save Distribution Role</button>
+      </form>
       </div>
     </section>
       </nav>
@@ -128,7 +151,7 @@
             </div>
             <div class="editor-sheet">
               <div class="editor-document-content">
-              <header class="editor-document-header"><div class="editor-document-status"><span class="editor-draft-badge editor-tab-draft"><span class="material-symbols-outlined" aria-hidden="true">draw</span>Draft</span></div><div class="editor-variant-labels" id="editor-variant-labels" role="group" aria-label="Draft settings" hidden><span class="editor-direction-setting" id="editor-direction-empty">No Editorial Direction</span><button class="output-badge output-badge--sources editor-direction-setting" id="editor-direction-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="editor-direction-popover" hidden><span class="material-symbols-outlined editor-direction-icon" aria-hidden="true">signpost</span>Editorial Direction</button></div><label class="visually-hidden" for="editor-title">Story title</label><textarea id="editor-title" rows="1" maxlength="180" placeholder="Untitled story"></textarea><div class="editor-subhead-field"><label class="visually-hidden" for="editor-share-text">Share text / Subhead</label><textarea id="editor-share-text" rows="1" maxlength="500" placeholder="Add a short share text or subhead for this draft…"></textarea></div><p class="editor-share-text-print" id="editor-share-text-print"></p></header>
+              <header class="editor-document-header"><div class="editor-document-status"><span class="editor-draft-badge editor-tab-draft"><span class="material-symbols-outlined" aria-hidden="true">draw</span>Draft</span></div><div class="editor-variant-labels" id="editor-variant-labels" role="group" aria-label="Draft settings" hidden><span class="editor-direction-setting" id="editor-direction-empty">No Editorial Direction</span><button class="output-badge output-badge--sources editor-direction-setting" id="editor-direction-button" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="editor-direction-popover" hidden>Editorial Direction</button></div><label class="visually-hidden" for="editor-title">Story title</label><textarea id="editor-title" rows="1" maxlength="180" placeholder="Untitled story"></textarea><div class="editor-subhead-field"><label class="visually-hidden" for="editor-share-text">Share text / Subhead</label><textarea id="editor-share-text" rows="1" maxlength="500" placeholder="Add a short share text or subhead for this draft…"></textarea></div><p class="editor-share-text-print" id="editor-share-text-print"></p></header>
               <div class="editor-toolbar" id="editor-toolbar" role="toolbar" aria-label="Text formatting">
                 <div class="editor-toolbar-group" id="editor-revision-tools" hidden></div>
                 <div class="editor-toolbar-group"><button type="button" data-format="bold" aria-pressed="false" aria-label="Bold" title="Bold"><span class="material-symbols-outlined" aria-hidden="true">format_bold</span></button><button type="button" data-format="italic" aria-pressed="false" aria-label="Italic" title="Italic"><span class="material-symbols-outlined" aria-hidden="true">format_italic</span></button><button type="button" data-format="underline" aria-pressed="false" aria-label="Underline" title="Underline"><span class="material-symbols-outlined" aria-hidden="true">format_underlined</span></button></div>
@@ -179,7 +202,7 @@
                 <select id="composer-voice" aria-label="Voice" hidden><option value="" selected>None Selected</option></select>
               </div>
             </div>
-            <div class="composer-direction">
+            <div class="composer-direction" id="composer-direction-panel">
               <label for="composer-editorial-direction">Editorial Direction</label>
               <textarea id="composer-editorial-direction" rows="2" maxlength="8000" placeholder="Add facts or framing.&#10;Example: focus on the economy."></textarea>
             </div>
@@ -372,6 +395,18 @@
       <div class="experience-feedback-complete" id="experience-feedback-complete" hidden><p class="experience-feedback-thanks" id="experience-feedback-thanks" role="status">Thanks for your feedback!</p></div>
     </dialog>
 
+    <dialog class="project-keywords-dialog" id="project-keywords-dialog" aria-labelledby="project-keywords-dialog-title">
+      <form class="project-keywords-form" id="project-keywords-dialog-form" novalidate>
+        <div class="panel-heading"><h2 id="project-keywords-dialog-title">Keywords</h2><button class="icon-button" type="button" data-keywords-dismiss aria-label="Close Keywords dialog"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
+        <label class="visually-hidden" for="project-keywords-dialog-input">Keywords</label>
+        <p class="project-keywords-help" id="project-keywords-dialog-help">Used for every draft in this project.</p>
+        <textarea id="project-keywords-dialog-input" rows="3" autocomplete="off" aria-required="true" aria-describedby="project-keywords-dialog-help project-keywords-dialog-guidance project-keywords-dialog-error" placeholder="Primary keyword first, then secondary keywords, separated by commas&#10;Example: 'luka doncic, dallas mavericks, nba awards'"></textarea>
+        <p class="keywords-error" id="project-keywords-dialog-error" role="alert" hidden>Enter at least one keyword to continue.</p>
+        <p class="project-keywords-help project-keywords-guidance" id="project-keywords-dialog-guidance">Your primary keyword is the story's main subject. It's used in the H1, lede, SEO title, and meta description of every draft in this project.</p>
+        <div class="dialog-footer"><button class="secondary-button" type="button" data-keywords-dismiss>Cancel</button><button class="primary-button" id="project-keywords-dialog-save" type="submit">Save Keywords</button></div>
+      </form>
+    </dialog>
+
     <dialog class="send-destination-dialog" id="send-destination-dialog" aria-labelledby="send-destination-heading">
       <form id="send-destination-form">
         <div class="send-destination-header"><h2 id="send-destination-heading">Export to CMS</h2><button class="icon-button send-destination-close" id="send-destination-close" type="button" aria-label="Close Export to CMS dialog"><span class="material-symbols-outlined" aria-hidden="true">close</span></button></div>
@@ -383,6 +418,16 @@
             <span class="material-symbols-outlined send-destination-chevron" aria-hidden="true">keyboard_arrow_down</span>
           </button>
           <div class="send-destination-options" id="send-destination-options" role="listbox" aria-label="Destination" hidden></div>
+        </div>
+        <div class="send-metadata-fields">
+          <div class="send-metadata-field" data-label="Distribution role" data-placeholder="Not set">
+            <label class="composer-field-label" for="send-destination-distribution-role-trigger">Distribution role <span class="send-metadata-optional">(optional)</span></label>
+            <select id="send-destination-distribution-role" name="distribution-role" aria-label="Distribution role" hidden><option value="">Not set</option><option>Deep Explainer</option><option>Bridge</option><option>API</option><option>None</option></select>
+          </div>
+          <div class="send-metadata-field" data-label="Content type" data-placeholder="Not set">
+            <label class="composer-field-label" for="send-destination-content-type-trigger">Content type <span class="send-metadata-optional">(optional)</span></label>
+            <select id="send-destination-content-type" name="content-type" aria-label="Content type" hidden><option value="">Not set</option><option>Creator video entry</option><option>Creator article</option><option>Infographic</option><option>Social card</option><option>Trend overview</option><option>Deep explainer</option><option>Predictor expert take</option><option>Cultural moment</option><option>Creator video expert</option></select>
+          </div>
         </div>
         <p class="form-error send-destination-error" id="send-destination-error" role="alert" hidden></p>
         <div class="dialog-footer"><button class="secondary-button" id="send-destination-cancel" type="button">Cancel</button><button class="primary-button" id="send-destination-confirm" type="submit">Export</button></div>

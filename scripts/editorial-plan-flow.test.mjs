@@ -1,3 +1,4 @@
+import { saveProjectKeywords, hasRequiredKeywords, draftKeywordContext, captureDraftKeywords, metadataWithProjectKeywords } from '../dist/project-keywords.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -15,7 +16,7 @@ const production = app.slice(from, until);
 const clone = value => JSON.parse(JSON.stringify(value));
 const flush = async () => { for (let index = 0; index < 5; index++) await Promise.resolve(); };
 
-function setup({ role = 'Trend Hunter', savedProject, now: initialNow = 1000 } = {}) {
+function setup({ role = 'Trend Hunter', savedProject, now: initialNow = 1000, validateKeywords = null } = {}) {
   const project = savedProject || {
     id: 'project', selectedOutputIds: ['one', 'two'],
     outputs: [
@@ -37,6 +38,9 @@ function setup({ role = 'Trend Hunter', savedProject, now: initialNow = 1000 } =
   const roleSelector = { value: role };
   const review = { open: false, target: null };
   const context = createContext({
+    captureDraftKeywords, metadataWithProjectKeywords,
+    keywordsField: { render() {}, close() {}, validate: (project, output, resume) => validateKeywords ? validateKeywords(project, output, resume) : hasRequiredKeywords(draftKeywordContext(project, output)) },
+
     projects: [project], activeProjectId: project.id,
     $: selector => {
       const found = { '#create-output': button, '#review-output': reviewButton, '#create-output-label': draftLabel, '#composer': composer, '#new-project-dialog': { open: false } }[selector];
@@ -409,4 +413,78 @@ test('finishing a later draft includes existing ready drafts in the automaticall
   assert.equal(prepared.result.sourceDraft.isSimilaritySource, true);
   assert.equal(prepared.shownCount, 0);
   assert.equal(prepared.processing, undefined);
+});
+
+
+test('missing required keywords block direct drafting and approved plans without starting a job', () => {
+  const ui = setup();
+  ui.project.keywordsRequired = true;
+  ui.project.keywords = ' , \u200B, ';
+  ui.run();
+  assert.equal(ui.project.outputProcessing, undefined);
+  assert.equal(ui.calls.saved.length, 0);
+  assert.equal(ui.timers.size, 0);
+  ui.openReview();
+  assert.equal(ui.confirm(), false);
+  assert.equal(ui.project.outputProcessing, undefined);
+  assert.equal(ui.calls.saved.length, 0);
+  assert.equal(ui.timers.size, 0);
+  assert.ok(ui.project.outputs.every(output => output.editorialPlan === undefined), 'Rejected plans must not remain applied');
+  ui.project.keywords = 'School board, public proposal';
+  assert.equal(ui.confirm(), true);
+  assert.deepEqual(Array.from(ui.project.outputProcessing.ids), ['one', 'two']);
+  assert.equal(ui.calls.saved.length, 1);
+});
+
+
+test('saving keywords after plan approval resumes the same edited plans before starting generation', async () => {
+  let resumeApproval;
+  let prompts = 0;
+  const ui = setup({
+    validateKeywords(project, output, resume) {
+      if (hasRequiredKeywords(project)) return true;
+      prompts++;
+      resumeApproval = resume;
+      return false;
+    },
+  });
+  ui.project.ownMaterialOutputId = 'original-material';
+  ui.project.keywordsRequired = true;
+  ui.project.keywords = '';
+  ui.openReview();
+  const plans = clone(ui.review.target.plans);
+  plans[0].angle = 'Explain how the new proposal affects families.';
+  plans[0].structure = 'Begin with the unresolved questions and next steps.';
+  plans[1].focus = 'Prioritize the board’s accountability to local residents.';
+  plans[1].tone = 'Clear, measured, and specific.';
+  const before = clone(ui.project.outputs);
+
+  assert.equal(ui.confirm(plans), false);
+  assert.equal(prompts, 1);
+  assert.equal(typeof resumeApproval, 'function');
+  assert.deepEqual(ui.project.outputs, before, 'The keyword prompt defers applying approved plans');
+  assert.equal(ui.project.outputProcessing, undefined);
+  assert.equal(ui.calls.saved.length, 0);
+  assert.equal(ui.timers.size, 0);
+
+  ui.review.open = false;
+  const raw = ' School board, Public proposal ';
+  saveProjectKeywords(ui.project, raw);
+  resumeApproval();
+  assert.equal(prompts, 1, 'Saving keywords resumes plan approval without another prompt');
+  assert.deepEqual(Array.from(ui.project.outputProcessing.ids), ['one', 'two']);
+  for (const plan of plans) {
+    const output = ui.project.outputs.find(entry => entry.id === plan.outputId);
+    for (const field of ['angle', 'focus', 'structure', 'tone']) {
+      assert.equal(output.editorialPlan[field], plan[field], `${output.id}: approved ${field} survives the prompt`);
+      assert.equal(ui.calls.saved.at(-1).outputs.find(entry => entry.id === output.id).editorialPlan[field], plan[field]);
+    }
+    assert.equal(output.keywords, raw);
+  }
+  await ui.advance(10000);
+  assert.deepEqual(ui.calls.populated, ['one', 'two']);
+  assert.ok(ui.project.outputs.every(outputIsReady));
+  assert.equal(ui.project.keywords, raw);
+  assert.equal(ui.project.outputs[0].editorialPlan.angle, plans[0].angle);
+  assert.equal(ui.project.outputs[1].editorialPlan.focus, plans[1].focus);
 });

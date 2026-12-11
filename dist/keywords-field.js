@@ -53,7 +53,7 @@ export function createKeywordsField({ getProject, getRole = () => '', onSave, on
     const readOnly = saved && !panelEditing;
     panelInput.readOnly = readOnly;
     panelSave.type = readOnly ? 'button' : 'submit';
-    panelSave.textContent = readOnly ? 'Edit Keywords' : 'Save Keywords';
+    panelSave.textContent = readOnly ? 'Edit Keywords' : 'Save';
     panelSave.classList.toggle('secondary-button', readOnly);
     panelSave.classList.toggle('primary-button', !readOnly);
   }

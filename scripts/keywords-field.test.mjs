@@ -239,7 +239,7 @@ test('saved rail keywords require Edit Keywords before changes and discard unsav
   const before = structuredClone(ui.project());
   assert.equal(ui.panelSave.fire('click').defaultPrevented, true);
   assert.equal(ui.panelInput.readOnly, false);
-  assert.equal(ui.panelSave.textContent, 'Save Keywords');
+  assert.equal(ui.panelSave.textContent, 'Save');
   assert.equal(ui.panelSave.type, 'submit');
   assert.equal(ui.panelSave.classList.contains('primary-button'), true);
   assert.equal(ui.panelSave.classList.contains('secondary-button'), false);
@@ -274,18 +274,18 @@ test('saved rail keywords require Edit Keywords before changes and discard unsav
   ui.submitPanel();
   assert.equal(ui.panelError.hidden, false);
   assert.equal(ui.panelInput.readOnly, false);
-  assert.equal(ui.panelSave.textContent, 'Save Keywords');
+  assert.equal(ui.panelSave.textContent, 'Save');
   assert.equal(ui.panelSave.classList.contains('primary-button'), true);
   assert.equal(ui.project().keywords, ' City council, Budget ', 'Invalid edits cannot remove the saved keywords');
   assert.equal(ui.calls.saves.length, 1);
 });
 
-test('the first rail save changes the primary Save Keywords action to secondary Edit Keywords', t => {
+test('the first rail save changes the primary Save action to secondary Edit Keywords', t => {
   const ui = setup(t);
   ui.api.openPanel();
   assert.equal(ui.panelInput.readOnly, false);
   assert.equal(ui.panelSave.type, 'submit');
-  assert.equal(ui.panelSave.textContent, 'Save Keywords');
+  assert.equal(ui.panelSave.textContent, 'Save');
   assert.equal(ui.panelSave.classList.contains('primary-button'), true);
   ui.panelInput.value = ' Neighborhood, Local news ';
   ui.panelInput.fire('input');
@@ -321,7 +321,7 @@ test('reloaded saved keywords begin in view mode and failed edits remain editabl
   assert.equal(ui.project().keywords, raw);
   assert.equal(ui.panelInput.value, ' Budget, Neighborhoods ');
   assert.equal(ui.panelInput.readOnly, false);
-  assert.equal(ui.panelSave.textContent, 'Save Keywords');
+  assert.equal(ui.panelSave.textContent, 'Save');
   assert.equal(ui.panelSave.classList.contains('primary-button'), true);
   assert.equal(ui.panelError.textContent, 'Couldn’t save keywords. Please try again.');
   assert.equal(ui.panelSave.disabled, false);

@@ -1,5 +1,5 @@
 import { initializeDemoAccess } from './demo-access-controller.js?v=20261207-design-system-access-2';
 
 initializeDemoAccess({
-  loadPage: () => import('./app.js?v=20261210-similarity-recalculate'),
+  loadPage: () => import('./app.js?v=20261211-project-settings-copy'),
 });

@@ -12,7 +12,7 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100..900;1,100..900&amp;family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&amp;display=swap">
     <link rel="stylesheet" href="./design-system/tokens.css?v=20261123-score-first">
     <link rel="stylesheet" href="./styles.css?v=20261211-keywords-heading">
-    <script src="./demo-access.js?v=20261210-similarity-recalculate" type="module"></script>
+    <script src="./demo-access.js?v=20261211-project-settings-copy" type="module"></script>
   </head>
   <body>
     <section class="demo-access" id="demo-access" aria-labelledby="demo-access-title" role="main">
@@ -67,20 +67,18 @@
       <h2 class="visually-hidden" id="project-keywords-heading">Project Settings</h2>
       <div class="project-settings-fields">
       <form class="project-keywords-form" id="project-keywords-form" novalidate>
-        <label class="composer-field-label" for="project-keywords-input">Keywords</label>
-        <p class="project-keywords-help" id="project-keywords-help">Used for every draft in this project</p>
-        <textarea id="project-keywords-input" rows="3" autocomplete="off" aria-required="true" aria-describedby="project-keywords-help project-keywords-error" placeholder="Primary keyword first, then secondary keywords, separated by commas"></textarea>
+        <label class="composer-field-label" for="project-keywords-input">Project Keywords</label>
+        <textarea id="project-keywords-input" rows="3" autocomplete="off" aria-required="true" aria-describedby="project-keywords-error" placeholder="Primary keyword first, then secondary keywords, separated by commas"></textarea>
         <p class="keywords-error" id="project-keywords-error" role="alert" hidden>Enter at least one keyword to continue.</p>
-        <button class="primary-button project-keywords-save" id="project-keywords-save" type="submit">Save Keywords</button>
+        <button class="primary-button project-keywords-save" id="project-keywords-save" type="submit">Save</button>
       </form>
       <form class="project-distribution-form" id="project-distribution-form" novalidate>
-        <div class="send-metadata-field" data-label="Distribution role" data-placeholder="Not set">
-          <label class="composer-field-label" for="project-distribution-role-trigger">Distribution Role <span class="send-metadata-optional">(optional)</span></label>
-          <p class="project-keywords-help" id="project-distribution-help">Used as the default when exporting drafts in this project</p>
-          <select id="project-distribution-role" aria-label="Distribution role" aria-describedby="project-distribution-help project-distribution-error" hidden><option value="">Not set</option><option>Deep Explainer</option><option>Bridge</option><option>API</option><option>None</option></select>
+        <div class="send-metadata-field" data-label="Project Distribution Role" data-placeholder="Not set">
+          <label class="composer-field-label" for="project-distribution-role-trigger">Project Distribution Role <span class="send-metadata-optional">(optional)</span></label>
+          <select id="project-distribution-role" aria-label="Project Distribution Role" aria-describedby="project-distribution-error" hidden><option value="">Not set</option><option>Deep Explainer</option><option>Bridge</option><option>API</option><option>None</option></select>
         </div>
         <p class="keywords-error" id="project-distribution-error" role="alert" hidden></p>
-        <button class="primary-button project-keywords-save" id="project-distribution-save" type="submit" disabled>Save Distribution Role</button>
+        <button class="primary-button project-keywords-save" id="project-distribution-save" type="submit" disabled>Save</button>
       </form>
       </div>
     </section>
@@ -400,12 +398,11 @@
         <div class="panel-heading">
           <div class="project-keywords-dialog-heading">
             <h2 id="project-keywords-dialog-title">Keywords</h2>
-            <p class="project-keywords-help" id="project-keywords-dialog-help">Used for every draft in this project</p>
           </div>
           <button class="icon-button" type="button" data-keywords-dismiss aria-label="Close Keywords dialog"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
         </div>
         <label class="visually-hidden" for="project-keywords-dialog-input">Keywords</label>
-        <textarea id="project-keywords-dialog-input" rows="3" autocomplete="off" aria-required="true" aria-describedby="project-keywords-dialog-help project-keywords-dialog-error" placeholder="Primary keyword first, then secondary keywords, separated by commas"></textarea>
+        <textarea id="project-keywords-dialog-input" rows="3" autocomplete="off" aria-required="true" aria-describedby="project-keywords-dialog-error" placeholder="Primary keyword first, then secondary keywords, separated by commas"></textarea>
         <p class="keywords-error" id="project-keywords-dialog-error" role="alert" hidden>Enter at least one keyword to continue.</p>
         <div class="dialog-footer"><button class="secondary-button" type="button" data-keywords-dismiss>Cancel</button><button class="primary-button" id="project-keywords-dialog-save" type="submit">Save</button></div>
       </form>

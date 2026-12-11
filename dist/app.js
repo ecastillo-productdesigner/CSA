@@ -1,6 +1,6 @@
 import { normalizeCmsExportMetadata } from './cms-export-metadata.js?v=20261210-export-options';
 import { metadataWithProjectKeywords, captureDraftKeywords, migrateAppliedProjectKeywords, saveProjectKeywords } from './project-keywords.js?v=20261210-project-keywords';
-import { createKeywordsField } from './keywords-field.js?v=20261210-project-settings-fields';
+import { createKeywordsField } from './keywords-field.js?v=20261211-project-settings-copy';
 import { createCmsPreviewRecord, readCmsPreviewRecord, saveCmsPreviewRecord, cmsPreviewUrl } from './cms-preview-model.js?v=20261210-export-options';
 import { createAudienceSimilarityLoading } from './audience-similarity-loading.js?v=20261123-editor-shimmer';
 import { prepareAudienceSimilarities } from './audience-similarity-summary.js?v=20261123-score-first';

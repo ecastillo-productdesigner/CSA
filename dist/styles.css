@@ -1758,6 +1758,8 @@ body:has(.editorial-plan-review-dialog[open]) { overflow: hidden; }
 .project-keywords-save { width: 100%; margin-top: var(--csa-foundation-space-14); }
 .project-keywords-dialog { width: min(var(--csa-foundation-size-600), calc(100vw - var(--csa-foundation-space-32))); max-height: calc(100dvh - var(--csa-foundation-space-32)); overflow-y: auto; padding: var(--csa-foundation-space-24); border-radius: var(--csa-component-dialog-radius-desktop); box-shadow: none; }
 .project-keywords-dialog .panel-heading { margin-bottom: var(--csa-foundation-space-24); }
+.project-keywords-dialog-heading { min-width: 0; }
+.project-keywords-dialog .panel-heading .project-keywords-help { margin: var(--csa-foundation-space-8) 0 0; }
 .project-keywords-dialog .panel-heading h2 { font-family: var(--csa-semantic-typography-dialog-heading-font-family); font-size: var(--csa-semantic-typography-dialog-heading-font-size); line-height: var(--csa-semantic-typography-dialog-heading-line-height); font-weight: var(--csa-semantic-typography-dialog-heading-font-weight); letter-spacing: var(--csa-semantic-typography-dialog-heading-letter-spacing); }
 .project-keywords-dialog .dialog-footer { flex-wrap: wrap; }
 .project-keywords-guidance { margin: var(--csa-foundation-space-10) 0 0; }

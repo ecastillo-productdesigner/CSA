@@ -1,4 +1,4 @@
-import { createEditorialPlanReview } from '../editorial-plan-review.js?v=20261119-plan-scroll';
+import { createEditorialPlanReview } from '../editorial-plan-review.js?v=20261214-planning-fields';
 import { buildEditorialPlans, applyEditorialPlan } from '../editorial-plans.js?v=20261119-trend-hunter';
 import { populateOutputContent } from '../outputs.js?v=20261120-chip-tooltips';
 import { createDraftingAnimation } from '../drafting-animation.js?v=20261111-source-paper-count';

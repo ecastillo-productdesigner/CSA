@@ -6,7 +6,7 @@ import { createAudienceSimilarityLoading } from './audience-similarity-loading.j
 import { prepareAudienceSimilarities } from './audience-similarity-summary.js?v=20261123-score-first';
 import { createAudienceSimilarityDialog } from './audience-similarity-dialog.js?v=20261210-similarity-recalculate';
 import { buildEditorialPlans, applyEditorialPlan } from './editorial-plans.js?v=20261119-trend-hunter';
-import { createEditorialPlanReview } from './editorial-plan-review.js?v=20261119-plan-scroll';
+import { createEditorialPlanReview } from './editorial-plan-review.js?v=20261214-planning-fields';
 import { INITIAL_DRAFT_WORD_LIMIT, requestedEditorialWordCount } from './editorial-word-count.js?v=20261111-word-count-notice';
 import { syncOwnMaterialSource } from './own-material-source.js?v=20261106-material-tabs';
 import { listSavedDraftSetups, saveDraftSetup, removeSavedDraftSetup, applySavedDraftSetup, clearSavedDraftSetup } from './saved-draft-setups.js?v=20261119-trend-hunter';

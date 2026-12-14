@@ -1,4 +1,6 @@
 import { createIcon } from './icons.js?v=20261026-drafting-card-size';
+import { createDraftingAnimation } from './drafting-animation.js?v=20261214-planning-fields';
+import { tokenNumber } from './design-system/runtime.js?v=20261026-drafting-card-size';
 
 const fields = [
   ['angle', 'Editorial Angle'],
@@ -53,7 +55,10 @@ export function createEditorialPlanReview({ host = document.body, id = 'editoria
   details.id = `${id}-details`;
   details.setAttribute('role', 'tabpanel');
   strip.append(tabs);
-  body.append(strip, details);
+  const planningStatus = node('p', 'visually-hidden');
+  planningStatus.setAttribute('role', 'status');
+  planningStatus.setAttribute('aria-atomic', 'true');
+  body.append(strip, details, planningStatus);
   const error = node('p', 'editorial-plan-review-error');
   error.setAttribute('role', 'alert');
   error.hidden = true;
@@ -72,6 +77,56 @@ export function createEditorialPlanReview({ host = document.body, id = 'editoria
   let submitting = false;
   let tabButtons = [];
   let chipRows = [];
+  let revealedFields = 0;
+  let fieldViews = [];
+  let planningGeneration = 0;
+  const planningTimers = new Set();
+
+  function destroyFieldAnimations() {
+    for (const field of fieldViews) field.animation?.destroy();
+    fieldViews = [];
+  }
+
+  function stopPlanning() {
+    planningGeneration += 1;
+    for (const timer of planningTimers) view.clearTimeout(timer);
+    planningTimers.clear();
+    destroyFieldAnimations();
+    planningStatus.textContent = '';
+  }
+
+  function revealFields() {
+    for (const field of fieldViews) {
+      if (field.index >= revealedFields || !field.input.hidden) continue;
+      field.input.value = text(field.plan[field.key]);
+      field.input.hidden = false;
+      field.input.disabled = false;
+      field.element.setAttribute('aria-busy', 'false');
+      field.loader.hidden = true;
+      field.animation?.destroy();
+      field.animation = null;
+    }
+    details.setAttribute('aria-busy', String(revealedFields < fields.length));
+    confirm.disabled = revealedFields < fields.length || !onConfirm || submitting;
+  }
+
+  function startPlanning() {
+    const generation = planningGeneration;
+    const interval = tokenNumber('component.drafting.processing-duration') / fields.length;
+    planningStatus.textContent = 'Planning Draft';
+    fields.forEach(([, label], index) => {
+      const timer = view.setTimeout(() => {
+        planningTimers.delete(timer);
+        if (destroyed || !target || !dialog.open || generation !== planningGeneration) return;
+        revealedFields = index + 1;
+        revealFields();
+        planningStatus.textContent = revealedFields === fields.length
+          ? 'Plans ready to edit' : `${label} ready, ${revealedFields} of ${fields.length} fields`;
+      }, interval * (index + 1));
+      planningTimers.add(timer);
+    });
+  }
+
   const updateChipOverflow = chips => {
     const overflows = chips.scrollWidth > chips.clientWidth + 1;
     chips.setAttribute('data-fade-start', String(overflows && chips.scrollLeft > 1));
@@ -131,25 +186,41 @@ export function createEditorialPlanReview({ host = document.body, id = 'editoria
   function renderDetails() {
     if (!target) return;
     const plan = target.plans[active];
+    destroyFieldAnimations();
     details.replaceChildren();
     details.setAttribute('aria-labelledby', `${id}-plan-${active}`);
     const formFields = node('div', 'editorial-plan-review-fields');
-    for (const [key, label] of fields) {
-      const field = node('label', 'editorial-plan-review-field');
-      field.append(node('span', '', label));
+    const selectionKeys = ['format', 'audience', 'voice'].filter(key => text(plan[key]).trim() && !/^none selected$/i.test(text(plan[key]).trim()));
+    fields.forEach(([key, label], index) => {
+      const pending = index >= revealedFields;
+      const field = node('div', 'editorial-plan-review-field');
+      field.setAttribute('aria-busy', String(pending));
+      const fieldLabel = node('label', '', label);
       const input = node('textarea');
+      input.id = `${id}-${key}`;
+      fieldLabel.htmlFor = input.id;
       input.rows = 3;
       input.name = key;
-      input.value = text(plan[key]);
+      input.value = pending ? '' : text(plan[key]);
+      input.hidden = pending;
+      input.disabled = pending;
       input.setAttribute('aria-label', `${label}, ${draftTitle(plan, active)}`);
       input.addEventListener('input', () => {
+        if (input.disabled) return;
         plan[key] = input.value;
         input.removeAttribute('aria-invalid');
         error.hidden = true;
       });
-      field.append(input);
+      const loader = node('span', 'editorial-plan-review-field-loading');
+      loader.hidden = !pending;
+      loader.setAttribute('aria-hidden', 'true');
+      const animation = pending ? createDraftingAnimation({ compact: true, label: 'Planning Draft', selectionKeys }) : null;
+      if (animation) loader.append(animation.element);
+      field.append(fieldLabel, input, loader);
+      fieldViews.push({ element: field, input, loader, animation, plan, key, index });
       formFields.append(field);
-    }
+    });
+    details.setAttribute('aria-busy', String(revealedFields < fields.length));
     details.append(formFields);
     tabButtons.forEach((item, index) => {
       item.setAttribute('aria-selected', String(index === active));
@@ -202,17 +273,20 @@ export function createEditorialPlanReview({ host = document.body, id = 'editoria
       return item;
     });
     confirm.textContent = 'Draft with These Plans';
-    confirm.disabled = !onConfirm;
+    confirm.disabled = revealedFields < fields.length || !onConfirm;
     renderDetails();
   }
 
   function close() {
+    stopPlanning();
     if (dialog.open) dialog.close();
   }
+  dialog.addEventListener('cancel', stopPlanning);
+  view.addEventListener?.('pagehide', close);
   dismiss.addEventListener('click', close);
   back.addEventListener('click', close);
   confirm.addEventListener('click', () => {
-    if (!target || submitting || !onConfirm) return;
+    if (!target || submitting || revealedFields < fields.length || !onConfirm) return;
     for (let index = 0; index < target.plans.length; index++) {
       const missing = fields.find(([key]) => !text(target.plans[index][key]).trim());
       if (!missing) continue;
@@ -241,6 +315,7 @@ export function createEditorialPlanReview({ host = document.body, id = 'editoria
     }
   });
   dialog.addEventListener('close', () => {
+    stopPlanning();
     const cancelled = target && !accepted ? { projectId: target.projectId, plans: clonePlans(target.plans) } : null;
     const trigger = opener;
     target = null;
@@ -268,10 +343,12 @@ export function createEditorialPlanReview({ host = document.body, id = 'editoria
       target = { projectId, plans: clonePlans(plans) };
       opener = trigger;
       accepted = false;
+      revealedFields = 0;
       active = 0;
       error.hidden = true;
       render();
       dialog.showModal();
+      startPlanning();
       tabs.scrollLeft = 0;
       body.scrollTop = 0;
       observeOverflow();
@@ -283,6 +360,7 @@ export function createEditorialPlanReview({ host = document.body, id = 'editoria
       if (destroyed) return;
       close();
       destroyed = true;
+      view.removeEventListener?.('pagehide', close);
       stopObservingOverflow();
       dialog.remove();
     },

@@ -1,5 +1,5 @@
 import { mountAudienceSimilaritySpecimen } from './audience-similarity-specimen.js?v=20261210-similarity-recalculate';
-import { mountEditorialPlanSpecimen } from './editorial-plan-specimen.js?v=20261120-chip-tooltips';
+import { mountEditorialPlanSpecimen } from './editorial-plan-specimen.js?v=20261214-planning-fields';
 import { mountEditorTabsSpecimen } from './editor-tabs-specimen.js?v=20261124-closable-tabs-empty';
 import { mountAnimationSpecimens } from './animation-specimens.js?v=20261111-source-paper-count';
 import { createContentDirectionIndicator } from '../content-card-editing.js?v=20261111-direction-badge';

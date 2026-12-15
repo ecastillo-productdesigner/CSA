@@ -55,7 +55,7 @@ class Element {
   getBoundingClientRect() { return { height: this.height }; }
 }
 
-function setup(t, { withStatus = true, onBusyChange } = {}) {
+function setup(t, { withStatus = true, onBusyChange, getScrollContainer } = {}) {
   let now = 0;
   let sequence = 0;
   const timers = new Map();
@@ -81,7 +81,7 @@ function setup(t, { withStatus = true, onBusyChange } = {}) {
   button.append(originalLabel);
   const status = withStatus ? doc.createElement('p') : null;
   if (status) status.textContent = 'Three drafts selected';
-  const controller = createAudienceSimilarityLoading({ list, button, status, onBusyChange });
+  const controller = createAudienceSimilarityLoading({ list, button, status, onBusyChange, getScrollContainer });
   t.after(() => controller.destroy());
   function tick(ms) {
     const until = now + ms;
@@ -290,4 +290,30 @@ test('main editor loading follows the visible card shimmer and clears before res
   ui.list.scrollTop = 0;
   ui.tick(1);
   assert.deepEqual(events, [true, false, 'complete']);
+});
+
+
+test('restores the desktop rail and resolves the mobile list for a later loading batch', t => {
+  const rail = { scrollTop: 240 };
+  let scrollContainer = rail;
+  const ui = setup(t, { getScrollContainer: () => scrollContainer });
+  ui.list.scrollTop = 15;
+  let restoredBeforeCallback = false;
+  ui.controller.start({ items: ui.rows.slice(0, 2), onComplete() {
+    assert.equal(rail.scrollTop, 240, 'Completion restores the scroller that owned the batch');
+    assert.equal(ui.list.scrollTop, 15, 'The nested list is not scrolled on desktop');
+    restoredBeforeCallback = true;
+  } });
+  rail.scrollTop = 0;
+  ui.tick(10000);
+  assert.equal(restoredBeforeCallback, true);
+
+  scrollContainer = ui.list;
+  ui.list.scrollTop = 80;
+  ui.controller.start({ items: ui.rows.slice(1, 3) });
+  ui.list.scrollTop = 0;
+  rail.scrollTop = 320;
+  ui.controller.cancel();
+  assert.equal(ui.list.scrollTop, 80, 'A later mobile batch restores the list');
+  assert.equal(rail.scrollTop, 320, 'Mobile cancellation does not move the desktop rail');
 });

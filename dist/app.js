@@ -1,8 +1,9 @@
+import { createEditorExpansion } from './editor-expansion.js?v=20261215-expand-content';
 import { normalizeCmsExportMetadata } from './cms-export-metadata.js?v=20261210-export-options';
 import { metadataWithProjectKeywords, captureDraftKeywords, migrateAppliedProjectKeywords, saveProjectKeywords } from './project-keywords.js?v=20261210-project-keywords';
 import { createKeywordsField } from './keywords-field.js?v=20261211-project-settings-copy';
 import { createCmsPreviewRecord, readCmsPreviewRecord, saveCmsPreviewRecord, cmsPreviewUrl } from './cms-preview-model.js?v=20261210-export-options';
-import { createAudienceSimilarityLoading } from './audience-similarity-loading.js?v=20261123-editor-shimmer';
+import { createAudienceSimilarityLoading } from './audience-similarity-loading.js?v=20261215-panel-scroll';
 import { prepareAudienceSimilarities } from './audience-similarity-summary.js?v=20261123-score-first';
 import { createAudienceSimilarityDialog } from './audience-similarity-dialog.js?v=20261210-similarity-recalculate';
 import { buildEditorialPlans, applyEditorialPlan } from './editorial-plans.js?v=20261119-trend-hunter';
@@ -37,7 +38,7 @@ import { createProjectAudienceSuggestions } from './project-audience-suggestions
 import { createToolDropdowns } from './tool-dropdowns.js?v=20261210-export-options';
 import { populateDraftOptions, draftPreferenceValue, hasDraftSelection, getDraftOptions, setDraftOptionsContext } from './draft-options.js?v=20261119-trend-hunter';
 import { createNewProjectUpload } from './new-project-upload.js?v=20261117-word-count-popover';
-import { createRailNavigation } from './navigation.js?v=20261215-full-panels';
+import { createRailNavigation } from './navigation.js?v=20261215-outlined-rail';
 import { createProjectSources } from './sources.js?v=20261106-own-material-source';
 import { createDraftSourcesPopover, draftSourcesFor } from './draft-sources-popover.js?v=20261120-chip-tooltips';
 import { outputLoadingSelectionKeys, projectOutputs, hasSelectedSources, customVariantName, initializeVariantNames, sampleVariant, outputIsReady, outputSourceCount, outputWordCount, selectedOutputs, selectedPendingOutputs, populateOutputContent, createOutputBadges, reviseSampleOutput, variantPanelState, renderOutputs as renderProjectOutputs } from './outputs.js?v=20261210-project-keywords';
@@ -124,6 +125,7 @@ const contentDisclosure = createPanelDisclosure({ body: $('#composer-outputs-bod
 const outputTabTransition = createTabPanelTransition($('#output-status-content'));
 const audienceSimilarityLoading = createAudienceSimilarityLoading({
   list: $('#output-list'), button: $('#check-audience-similarity'), status: $('#output-processing-status'),
+  getScrollContainer: outputScrollContainer,
   onBusyChange(busy) { richEditor.setSimilarityBusy(busy); },
 });
 const newProjectUpload = createNewProjectUpload({
@@ -505,6 +507,25 @@ function startAudienceSimilarity(request = {}) {
   } });
 }
 
+function outputScrollContainer() {
+  const list = $('#output-list');
+  return window.matchMedia(breakpointQuery()).matches ? list : list.closest('.composer-rail') || list;
+}
+
+function revealOutputRegion(first, last = first) {
+  if (!first?.getClientRects().length || !last?.getClientRects().length) return;
+  const container = outputScrollContainer();
+  if (!container?.getClientRects().length) return;
+  const viewport = container.getBoundingClientRect();
+  const top = viewport.top + container.clientTop;
+  const bottom = top + container.clientHeight;
+  const firstBounds = first.getBoundingClientRect();
+  const lastBounds = last.getBoundingClientRect();
+  const inset = tokenNumber('foundation.space.3');
+  if (firstBounds.top < top) container.scrollTop += firstBounds.top - top - inset;
+  else if (lastBounds.bottom > bottom) container.scrollTop += lastBounds.bottom - bottom + inset;
+}
+
 function selectOutputView(view) {
   const project = projects.find(entry => entry.id === activeProjectId);
   if (!project || !['pending', 'created'].includes(view)) return;
@@ -513,7 +534,8 @@ function selectOutputView(view) {
   outputTabTransition.run(() => {
     outputViews.set(project.id, view);
     renderOutputs(project);
-    $('#output-list').scrollTop = 0;
+    if (window.matchMedia(breakpointQuery()).matches) $('#output-list').scrollTop = 0;
+    else revealOutputRegion($('#composer-outputs .composer-outputs-header'), $('#composer-outputs .output-status-tabs'));
   });
 }
 bindTabSelection({
@@ -663,7 +685,7 @@ function openEditorTab(outputId) {
   project.selectedOutputId = outputId;
   project.viewOriginalDraft = false;
   saveProjects();
-  showEditorProject(project);
+  showEditorProject(project, { revealActiveCard: true });
 }
 
 function closeEditorTab(outputId) {
@@ -1129,7 +1151,9 @@ function showPendingWordCountNotice(project, output) {
   }));
 }
 
-function showEditorProject(project) {
+function showEditorProject(project, { revealActiveCard = false } = {}) {
+  const preserveRailScroll = activeProjectId === project.id && !$('#composer').hidden;
+  const previousRailScrollTop = $('.composer-rail').scrollTop;
   if (project.searchQuery && pruneUnusedSearchCandidates(project)) saveProjects();
   closeComposer();
   captureDraftKeywords(project);
@@ -1194,16 +1218,12 @@ function showEditorProject(project) {
   renderOutputs(project);
   if ($('#show-sources').getAttribute('aria-expanded') === 'true') renderProjectSources(project);
   requestAnimationFrame(() => {
-    const list = $('#output-list');
-    const activeCard = list.querySelector('[data-active="true"]');
-    if (!activeCard) return;
-    const viewport = list.getBoundingClientRect();
-    const card = activeCard.getBoundingClientRect();
-    if (card.top < viewport.top) list.scrollTop += card.top - viewport.top - 3;
-    else if (card.bottom > viewport.bottom) list.scrollTop += card.bottom - viewport.bottom + 3;
+    if (activeProjectId !== project.id || $('#composer').hidden) return;
+    const mobile = window.matchMedia(breakpointQuery()).matches;
+    if (!mobile) $('.composer-rail').scrollTop = preserveRailScroll ? previousRailScrollTop : 0;
+    if (revealActiveCard || mobile) revealOutputRegion($('#output-list [data-active="true"]'));
   });
-  setNewVariantCollapsed(Boolean(project.newVariantCollapsed));
-  setContentCollapsed(Boolean(project.contentCollapsed));
+  restoreComposerPanels(project);
   closeProfile();
   document.title = `${selectedOutput?.title || project.title} — CSA`;
   try { sessionStorage.setItem('csa.editor.active.v1', project.id); } catch { /* Drafts still save to local project storage. */ }
@@ -1250,31 +1270,114 @@ function ensureComposerProject(allowEmpty = false) {
   return project;
 }
 
-function setNewVariantCollapsed(collapsed, { animate = false } = {}) {
+createEditorExpansion({
+  trigger: $('#editor-expand'), canvas: $('.composer-canvas'), editor: $('#material-editor'), workspace: $('#composer'),
+  occludedElements: [$('#navigation-drawer'), $('.composer-rail')],
+  onBeforeExpand() {
+    roleSelector.close(); railNavigation.closeTransient(); savedDrafts.close(); toolDropdowns.close();
+    richEditor.closePanels(); draftSourcesPopover.close(); contentCardEditing.close();
+  },
+});
+
+function updateComposerCollapseControl() {
+  const mobile = window.matchMedia(breakpointQuery()).matches;
+  const trigger = $('#toggle-new-variant');
+  const action = `${newDraftDisclosure.expanded ? 'Collapse' : 'Expand'} ${mobile ? 'New Draft' : 'New Draft and Content'}`;
+  trigger.setAttribute('aria-controls', mobile ? 'composer-variant-form' : 'composer-variant-form composer-outputs');
+  trigger.setAttribute('aria-label', action);
+  trigger.title = newDraftDisclosure.expanded ? action : '';
+  const icon = trigger.querySelector('[data-panel-collapse-icon]');
+  if (icon) icon.textContent = newDraftDisclosure.expanded ? 'right_panel_open' : 'assignment';
+  const rail = $('.composer-rail');
+  const canOpen = !mobile && !newDraftDisclosure.expanded;
+  rail.tabIndex = canOpen ? 0 : -1;
+  rail.setAttribute('aria-label', canOpen ? 'Project tools and contents. Press Enter to open panel.' : 'Project tools and contents');
+}
+
+function setComposerCollapsed(collapsed, { animate = false, persist = true } = {}) {
+  collapsed = Boolean(collapsed);
+  if (newDraftDisclosure.expanded === collapsed || contentDisclosure.expanded === collapsed) richEditor.closeDirection();
+  if (collapsed) {
+    const rail = $('.composer-rail');
+    if (rail.contains(document.activeElement)) $('#toggle-new-variant').focus({ preventScroll: true });
+    toolDropdowns.close(); savedDrafts.close(); contentCardEditing.close(); draftSourcesPopover.close();
+  }
+  // The desktop drawer animates horizontally as one unit, like the left drawer.
+  newDraftDisclosure.setExpanded(!collapsed, { animate: false });
+  contentDisclosure.setExpanded(!collapsed, { animate: false });
+  if (collapsed) $('.composer-rail').scrollTop = 0;
+  updateComposerCollapseControl();
+  const project = projects.find(entry => entry.id === activeProjectId);
+  if (persist && project && (project.newVariantCollapsed !== collapsed || project.contentCollapsed !== collapsed)) {
+    project.newVariantCollapsed = collapsed;
+    project.contentCollapsed = collapsed;
+    saveProjects();
+  }
+}
+
+function setNewVariantCollapsed(collapsed, { animate = false, persist = true } = {}) {
+  if (!window.matchMedia(breakpointQuery()).matches) {
+    setComposerCollapsed(collapsed, { animate, persist });
+    return;
+  }
   if (newDraftDisclosure.expanded === collapsed) richEditor.closeDirection();
   if (collapsed) { toolDropdowns.close(); savedDrafts.close(); }
   newDraftDisclosure.setExpanded(!collapsed, { animate });
+  updateComposerCollapseControl();
 }
 
 $('#toggle-new-variant').addEventListener('click', () => {
-  const collapsed = newDraftDisclosure.expanded;
-  const project = projects.find(entry => entry.id === activeProjectId);
-  if (project) { project.newVariantCollapsed = collapsed; saveProjects(); }
-  setNewVariantCollapsed(collapsed, { animate: true });
+  setNewVariantCollapsed(newDraftDisclosure.expanded, { animate: true });
 });
 
-function setContentCollapsed(collapsed, { animate = false } = {}) {
+$('.composer-rail').addEventListener('click', event => {
+  if (newDraftDisclosure.expanded || window.matchMedia(breakpointQuery()).matches || document.querySelector('dialog[open]')) return;
+  if (event.target.closest('button, a, input, textarea, select')) return;
+  setComposerCollapsed(false, { animate: true });
+});
+$('.composer-rail').addEventListener('keydown', event => {
+  if (event.target !== $('.composer-rail') || !['Enter', ' '].includes(event.key)) return;
+  if (newDraftDisclosure.expanded || window.matchMedia(breakpointQuery()).matches || document.querySelector('dialog[open]')) return;
+  event.preventDefault();
+  setComposerCollapsed(false, { animate: true });
+  $('#toggle-new-variant').focus({ preventScroll: true });
+});
+
+function setContentCollapsed(collapsed, { animate = false, persist = true } = {}) {
+  if (!window.matchMedia(breakpointQuery()).matches) {
+    setComposerCollapsed(collapsed, { animate, persist });
+    return;
+  }
   if (contentDisclosure.expanded === collapsed) richEditor.closeDirection();
   if (collapsed) { contentCardEditing.close(); draftSourcesPopover.close(); }
   contentDisclosure.setExpanded(!collapsed, { animate });
 }
 
 $('#toggle-content').addEventListener('click', () => {
-  const collapsed = contentDisclosure.expanded;
-  const project = projects.find(entry => entry.id === activeProjectId);
-  if (project) { project.contentCollapsed = collapsed; saveProjects(); }
-  setContentCollapsed(collapsed, { animate: true });
+  setContentCollapsed(contentDisclosure.expanded, { animate: true });
 });
+
+function restoreComposerPanels(project) {
+  if (window.matchMedia(breakpointQuery()).matches) {
+    setNewVariantCollapsed(Boolean(project.newVariantCollapsed), { persist: false });
+    setContentCollapsed(Boolean(project.contentCollapsed), { persist: false });
+  } else {
+    // A legacy mixed state should reveal both sections instead of hiding either one.
+    setComposerCollapsed(project.newVariantCollapsed === true && project.contentCollapsed === true);
+  }
+}
+
+const composerDisclosureMedia = window.matchMedia(breakpointQuery());
+composerDisclosureMedia.addEventListener('change', () => {
+  const project = projects.find(entry => entry.id === activeProjectId);
+  if (!project || $('#composer').hidden) return;
+  if (composerDisclosureMedia.matches) {
+    // Mobile overlays open separately without changing the saved desktop state.
+    setNewVariantCollapsed(false, { persist: false });
+    setContentCollapsed(false, { persist: false });
+  } else restoreComposerPanels(project);
+});
+updateComposerCollapseControl();
 
 $('.create-variant').addEventListener('click', () => {
   if ($('.create-variant').disabled) return;
@@ -1435,14 +1538,8 @@ function requestVariantRevision({ projectId, outputId, instructions }) {
   updateComposerActions();
   resumeOutputProcessing(project);
   requestAnimationFrame(() => {
-    const list = $('#output-list');
-    const card = list.querySelector('[data-revising="true"]');
-    if (!card) return;
-    const viewport = list.getBoundingClientRect();
-    const bounds = card.getBoundingClientRect();
-    const inset = tokenNumber('foundation.space.3');
-    if (bounds.top < viewport.top) list.scrollTop += bounds.top - viewport.top - inset;
-    else if (bounds.bottom > viewport.bottom) list.scrollTop += bounds.bottom - viewport.bottom + inset;
+    if (activeProjectId !== projectId || $('#composer').hidden) return;
+    revealOutputRegion($('#output-list [data-revising="true"]'));
   });
   return true;
 }

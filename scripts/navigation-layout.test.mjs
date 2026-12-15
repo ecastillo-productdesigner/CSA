@@ -54,10 +54,11 @@ class Node {
   focus() { this.ownerDocument.activeElement = this; }
 }
 
-function setup(t, { mobile = false, workspace = false, reducedMotion = true } = {}) {
+function setup(t, { mobile = false, workspace = false, reducedMotion = true, rightTooltip = false } = {}) {
   const previous = Object.fromEntries(['document', 'window', 'MutationObserver', 'getComputedStyle'].map(key => [key, globalThis[key]]));
   t.after(() => Object.assign(globalThis, previous));
   const selectors = ['show-keywords', 'project-keywords-panel', 'project-keywords-input', 'keywords-tooltip', 'show-sources', 'editor-sources', 'show-new-variant', 'composer-tools', 'show-variants', 'composer-outputs', 'show-profile', 'account-controls', 'show-role', 'profile-menu', 'navigation-drawer', 'toggle-navigation-drawer', 'new-project', 'home', 'new-project-tooltip', 'sources-tooltip', 'account-tooltip', 'workspace-app', 'mobile-workspace-utilities', 'sidebar-header', 'workspace-navigation'];
+  if (rightTooltip) selectors.push('toggle-new-variant', 'composer-rail-tooltip');
   const nodes = Object.fromEntries(selectors.map(id => [`#${id}`, new Node()]));
   const doc = new Node();
   doc.body = new Node(); doc.documentElement = new Node();
@@ -91,6 +92,7 @@ function setup(t, { mobile = false, workspace = false, reducedMotion = true } = 
     getComputedStyle: () => ({ getPropertyValue: name => ({
       '--csa-foundation-breakpoint-mobile': '768px',
       '--csa-foundation-space-5': '5px',
+      '--csa-foundation-space-12': '12px',
       '--csa-foundation-motion-duration-200': '200ms',
       '--csa-foundation-motion-easing-ease': 'ease',
     })[name] || '' }),
@@ -300,3 +302,61 @@ for (const mobile of [false, true]) {
     assert.equal(ui.keywordsClosed(), 2);
   });
 }
+
+
+test('the collapsed right-panel tooltip opens to the left even while the left drawer is open', t => {
+  const ui = setup(t, { workspace: true, rightTooltip: true });
+  const trigger = ui.nodes['#toggle-new-variant'];
+  const tooltip = ui.nodes['#composer-rail-tooltip'];
+  trigger.setAttribute('aria-expanded', 'false');
+  trigger.getBoundingClientRect = () => ({ left: 900, right: 956, top: 16, width: 56, height: 56 });
+  ui.navigation.open('sources');
+  trigger.fire('mouseenter');
+  assert.equal(tooltip.hidden, false);
+  assert.equal(tooltip.style.left, '888px');
+  assert.equal(tooltip.style.top, '44px');
+  assert.equal(tooltip.style.transform, 'translate(-100%, -50%)');
+  const leftTrigger = ui.nodes['#new-project'];
+  const leftTooltip = ui.nodes['#new-project-tooltip'];
+  leftTrigger.getBoundingClientRect = () => ({ left: 16, right: 56, top: 16, width: 40, height: 40 });
+  leftTrigger.fire('mouseenter');
+  assert.equal(leftTooltip.hidden, true, 'Expanded left navigation still suppresses its own icon tooltip');
+  ui.navigation.closeDrawer();
+  leftTrigger.fire('mouseenter');
+  assert.equal(leftTooltip.hidden, false);
+  assert.equal(leftTooltip.style.left, '68px', 'Existing left-rail tooltips retain right-side placement');
+  assert.equal(leftTooltip.style.transform, '');
+});
+
+test('the right-panel tooltip dismisses on interaction and never remains visible for expanded or mobile panels', async t => {
+  const ui = setup(t, { workspace: true, rightTooltip: true });
+  const trigger = ui.nodes['#toggle-new-variant'];
+  const tooltip = ui.nodes['#composer-rail-tooltip'];
+  trigger.getBoundingClientRect = () => ({ left: 900, right: 956, top: 16, width: 56, height: 56 });
+  trigger.setAttribute('aria-expanded', 'false');
+  for (const event of ['mouseleave', 'blur', 'click']) {
+    trigger.fire('focus');
+    assert.equal(tooltip.hidden, false);
+    trigger.fire(event);
+    assert.equal(tooltip.hidden, true, event);
+  }
+  ui.navigation.open('sources');
+  trigger.fire('focus');
+  ui.doc.fire('keydown', { key: 'Escape' });
+  assert.equal(tooltip.hidden, true);
+  assert.equal(ui.nodes['#show-sources'].getAttribute('aria-expanded'), 'true', 'Escape dismisses the tooltip before the left drawer');
+  trigger.fire('mouseenter');
+  window.fire('resize');
+  assert.equal(tooltip.hidden, true);
+  trigger.fire('focus');
+  trigger.setAttribute('aria-expanded', 'true');
+  await ui.deliverLayoutMutation();
+  assert.equal(tooltip.hidden, true, 'Programmatic expansion also dismisses the tooltip');
+  trigger.fire('mouseenter');
+  assert.equal(tooltip.hidden, true);
+  trigger.setAttribute('aria-expanded', 'false');
+  ui.media.matches = true;
+  ui.media.fire('change');
+  trigger.fire('focus');
+  assert.equal(tooltip.hidden, true, 'The desktop tooltip stays hidden on mobile');
+});

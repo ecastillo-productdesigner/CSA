@@ -35,7 +35,10 @@ test('each entry-page font subset covers its own interface symbols', async () =>
     }
     for (const match of source.matchAll(/class="material-symbols-outlined[^"]*"[^>]*>([a-z0-9_]+)</g)) appRequired.add(match[1]);
     for (const match of source.matchAll(/['"]material-symbols-outlined['"]\s*,\s*['"]([a-z0-9_]+)['"]/g)) appRequired.add(match[1]);
-    for (const match of source.matchAll(/\bicon\.textContent\s*=\s*['"]([a-z0-9_]+)['"]/g)) appRequired.add(match[1]);
+    // Runtime toggles assign both possible glyphs through conditional expressions.
+    for (const match of source.matchAll(/\b(?:icon|chevron)\.textContent\s*=\s*([^;\n]+)/g)) {
+      for (const name of match[1].matchAll(/['"]([a-z0-9_]+)['"]/g)) appRequired.add(name[1]);
+    }
   }
   // DS requirements come from its own gallery and markup. App-only runtime
   // glyphs must not force legacy symbols back into the DS catalog.

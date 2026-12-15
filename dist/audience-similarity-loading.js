@@ -17,7 +17,7 @@ export function createAudienceSimilarityLoadingSurface(doc, tagName = 'div') {
 }
 
 // One timed loading surface replaces the selected cards before comparison opens.
-export function createAudienceSimilarityLoading({ list, button, status = null, onBusyChange = () => {} }) {
+export function createAudienceSimilarityLoading({ list, button, status = null, onBusyChange = () => {}, getScrollContainer = () => list }) {
   const doc = list.ownerDocument || document;
   const view = doc.defaultView || globalThis;
   let active = null;
@@ -35,7 +35,7 @@ export function createAudienceSimilarityLoading({ list, button, status = null, o
     if (job.busy === null) list.removeAttribute('aria-busy');
     else list.setAttribute('aria-busy', job.busy);
     if (status) status.replaceChildren(...job.statusChildren);
-    list.scrollTop = job.scrollTop;
+    job.scrollContainer.scrollTop = job.scrollTop;
     onBusyChange(false);
   }
 
@@ -61,6 +61,7 @@ export function createAudienceSimilarityLoading({ list, button, status = null, o
     const element = createAudienceSimilarityLoadingSurface(doc, 'li');
     element.dataset.count = String(items.length);
     element.style.setProperty('--similarity-loading-height', `${height}px`);
+    const scrollContainer = getScrollContainer() || list;
     const job = {
       element,
       children: children.map(element => ({ element, hidden: element.hidden, inert: element.inert })),
@@ -68,7 +69,8 @@ export function createAudienceSimilarityLoading({ list, button, status = null, o
       buttonDisabled: button.disabled,
       statusChildren: status ? [...status.childNodes] : [],
       busy: list.getAttribute('aria-busy'),
-      scrollTop: list.scrollTop,
+      scrollContainer,
+      scrollTop: scrollContainer.scrollTop,
       timer: null,
     };
     active = job;

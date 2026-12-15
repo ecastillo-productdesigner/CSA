@@ -2256,6 +2256,18 @@
       "status": "observed"
     },
     {
+      "name": "foundation.breakpoint.editor-heading-compact",
+      "designName": "foundation/breakpoint/editor-heading-compact",
+      "cssVariable": "--csa-foundation-breakpoint-editor-heading-compact",
+      "type": "dimension",
+      "layer": "foundation",
+      "category": "breakpoint",
+      "value": "1280px",
+      "reference": "",
+      "description": "Main draft headline switches to 24 px with 32 px line height at this viewport width and below.",
+      "status": "approved-update"
+    },
+    {
       "name": "foundation.size.1",
       "designName": "foundation/size/1",
       "cssVariable": "--csa-foundation-size-1",

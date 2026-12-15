@@ -52,13 +52,14 @@ class Element {
   }
 }
 
-function setup() {
+function setup({ mobile = true } = {}) {
   const document = new Element();
   const audienceTabs = new Element({ className: 'output-status-tabs audience-suggestion-tabs' });
   const audienceItems = ['all', 'suggested'].map(value => new Element({ id: `audience-${value}`, value }));
   audienceTabs.append(...audienceItems);
   const audiencePanel = new Element({ id: 'audience-panel' });
   const content = new Element({ id: 'composer-outputs' });
+  const contentHeader = new Element({ className: 'composer-outputs-header' });
   const contentTabs = new Element({ className: 'output-status-tabs' });
   const contentItems = ['pending', 'created'].map(value => new Element({ id: `output-${value}-tab`, dataset: { outputView: value } }));
   contentTabs.append(...contentItems);
@@ -66,7 +67,7 @@ function setup() {
   const list = new Element({ id: 'output-list' });
   list.scrollTop = 120;
   contentPanel.append(list);
-  content.append(contentTabs, contentPanel);
+  content.append(contentHeader, contentTabs, contentPanel);
   // The Audience dropdown is created earlier in the DOM than Content.
   document.append(audienceTabs, audiencePanel, content);
   assert.equal(document.querySelector('.output-status-tabs'), audienceTabs);
@@ -80,6 +81,7 @@ function setup() {
   const project = { id: 'project' };
   const outputViews = new Map([[project.id, 'created']]);
   const renderedViews = [];
+  const revealedRegions = [];
   let comparisonCancellations = 0;
   const renderOutputs = current => {
     assert.equal(current, project);
@@ -92,13 +94,16 @@ function setup() {
   renderedViews.length = 0;
   const context = createContext({
     document, bindTabSelection,
+    window: { matchMedia: () => ({ matches: mobile }) },
+    breakpointQuery: () => 'test-mobile-query',
+    revealOutputRegion: (first, last) => revealedRegions.push([first, last]),
     $: selector => document.querySelector(selector),
     projects: [project], activeProjectId: project.id, outputViews,
     outputTabTransition: { run: render => render() }, renderOutputs,
     audienceSimilarityLoading: { cancel() { comparisonCancellations++; } },
   });
   runInContext(productionBinding, context);
-  return { document, audienceItems, audiencePanel, contentItems, contentPanel, list, renderedViews, outputViews, audienceView: () => audienceView, comparisonCancellations: () => comparisonCancellations };
+  return { document, audienceItems, audiencePanel, contentHeader, contentTabs, contentItems, contentPanel, list, renderedViews, revealedRegions, outputViews, audienceView: () => audienceView, comparisonCancellations: () => comparisonCancellations };
 }
 
 test('Content clicks switch To Draft and Drafted when Audience tabs precede Content', () => {
@@ -111,6 +116,7 @@ test('Content clicks switch To Draft and Drafted when Audience tabs precede Cont
   assert.equal(created.getAttribute('aria-selected'), 'false');
   assert.equal(ui.contentPanel.getAttribute('aria-labelledby'), 'output-pending-tab');
   assert.equal(ui.list.scrollTop, 0);
+  assert.deepEqual(ui.revealedRegions, []);
   created.emit('click');
   assert.deepEqual(ui.renderedViews, ['pending', 'created']);
   assert.equal(ui.comparisonCancellations(), 2);
@@ -135,6 +141,23 @@ test('Content keyboard activation stays scoped to Content and updates the select
   assert.equal(ui.contentPanel.getAttribute('aria-labelledby'), pending.id);
   assert.equal(ui.audienceView(), 'all');
   assert.equal(ui.audienceItems[0].getAttribute('aria-selected'), 'true');
+});
+
+test('Desktop Content tabs reveal the heading and tabs without resetting the card list', () => {
+  const ui = setup({ mobile: false });
+  const [pending, created] = ui.contentItems;
+  pending.emit('click');
+  assert.equal(ui.outputViews.get('project'), 'pending');
+  assert.equal(ui.contentPanel.getAttribute('aria-labelledby'), pending.id);
+  pending.emit('keydown', { key: 'End' });
+  assert.equal(ui.outputViews.get('project'), 'created');
+  assert.equal(ui.document.activeElement, created);
+  assert.equal(ui.list.scrollTop, 120);
+  assert.deepEqual(ui.revealedRegions, [
+    [ui.contentHeader, ui.contentTabs],
+    [ui.contentHeader, ui.contentTabs],
+  ]);
+  assert.equal(ui.audienceView(), 'all');
 });
 
 test('Audience tab interactions do not change Content selection', () => {

@@ -104,6 +104,7 @@ export function createRailNavigation({ onSourcesOpen, onSourcesClose, onKeywords
     { trigger: panels.sources.trigger, tooltip: document.querySelector('#sources-tooltip') },
     { trigger: panels.keywords?.trigger, tooltip: document.querySelector('#keywords-tooltip') },
     { trigger: panels.profile.trigger, tooltip: document.querySelector('#account-tooltip') },
+    { trigger: document.querySelector('#toggle-new-variant'), tooltip: document.querySelector('#composer-rail-tooltip'), rightPanel: true },
   ].filter(({ trigger, tooltip }) => trigger && tooltip);
   let drawerOpen = false;
   let active = null;
@@ -119,18 +120,27 @@ export function createRailNavigation({ onSourcesOpen, onSourcesClose, onKeywords
   }
 
   function hideTooltips() { for (const { tooltip } of tooltips) tooltip.hidden = true; }
-  function showTooltip(trigger, tooltip) {
+  function showTooltip(trigger, tooltip, rightPanel = false) {
     hideTooltips();
-    if (drawerOpen || active === 'profile' || mobileTopBar() || document.querySelector('dialog[open]')) return;
+    if (document.querySelector('dialog[open]')) return;
+    if (rightPanel) {
+      if (mobile.matches || !document.body.classList.contains('showing-composer') || trigger.getAttribute('aria-expanded') !== 'false') return;
+    } else if (drawerOpen || active === 'profile' || mobileTopBar()) return;
     const bounds = trigger.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
-    tooltip.style.left = `${bounds.right + tokenNumber('foundation.space.12')}px`;
+    const gap = tokenNumber('foundation.space.12');
+    tooltip.style.left = `${rightPanel ? bounds.left - gap : bounds.right + gap}px`;
     tooltip.style.top = `${bounds.top + bounds.height / 2}px`;
+    tooltip.style.transform = rightPanel ? 'translate(-100%, -50%)' : '';
     tooltip.hidden = false;
   }
-  for (const { trigger, tooltip } of tooltips) {
-    for (const eventName of ['mouseenter', 'focus']) trigger.addEventListener(eventName, () => showTooltip(trigger, tooltip));
+  for (const { trigger, tooltip, rightPanel } of tooltips) {
+    for (const eventName of ['mouseenter', 'focus']) trigger.addEventListener(eventName, () => showTooltip(trigger, tooltip, rightPanel));
     for (const eventName of ['mouseleave', 'blur', 'click']) trigger.addEventListener(eventName, hideTooltips);
+    if (rightPanel) {
+      new MutationObserver(() => { if (trigger.getAttribute('aria-expanded') !== 'false') tooltip.hidden = true; })
+        .observe(trigger, { attributes: true, attributeFilter: ['aria-expanded'] });
+    }
   }
   window.addEventListener('resize', hideTooltips);
 

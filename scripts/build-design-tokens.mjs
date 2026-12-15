@@ -124,7 +124,7 @@ async function main() {
   }
   const exportCSS = compileStyleSheet(await readFile(new URL('../../styles/export.css', dir), 'utf8'), source);
   outputs['export-styles.js'] = '// Generated from design-system tokens and styles/export.css.\nexport const documentStyles = ' + JSON.stringify(css + exportCSS) + ';\n';
-  for (const [input, output] of [['material-check.svg', '../assets/material-check.svg'], ['sidebar-expand-cursor.svg', '../sidebar-expand-cursor.svg'], ['favicon.svg', '../favicon.svg']]) {
+  for (const [input, output] of [['material-check.svg', '../assets/material-check.svg'], ['sidebar-expand-cursor.svg', '../sidebar-expand-cursor.svg'], ['right-panel-expand-cursor.svg', '../right-panel-expand-cursor.svg'], ['favicon.svg', '../favicon.svg']]) {
     const asset = await readFile(new URL('../../styles/assets/' + input, dir), 'utf8');
     outputs[output] = compileStyleSheet(asset, source).replace(/^\/\*[^\n]*\*\/\n/, '');
   }

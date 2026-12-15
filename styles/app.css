@@ -607,6 +607,9 @@ body:has(#new-project-dialog[open]) { overflow: hidden; }
 .editor-document-status { display: flex; align-items: center; flex-wrap: wrap; gap: var(--csa-foundation-space-12); margin-bottom: var(--csa-foundation-space-22); font-size: var(--csa-foundation-font-size-12); line-height: var(--csa-foundation-line-height-16); color: var(--csa-semantic-color-text-secondary); }
 .editor-save-error { color: var(--csa-foundation-color-red-700); }
 #editor-title { display: block; width: 100%; min-height: var(--csa-foundation-space-44); max-height: none; padding: 0; resize: none; overflow: hidden; border: 0; border-radius: 0; background: transparent; color: var(--heading); font-size: var(--csa-semantic-typography-editor-heading-desktop-font-size); line-height: var(--csa-semantic-typography-editor-heading-desktop-line-height); font-weight: var(--csa-foundation-font-weight-650); letter-spacing: var(--csa-foundation-font-tracking-negative-0-7); }
+@media screen and (max-width: token(foundation.breakpoint.editor-heading-compact)) {
+  #editor-title { font-size: var(--csa-semantic-typography-editor-heading-compact-font-size); line-height: var(--csa-semantic-typography-editor-heading-compact-line-height); }
+}
 #editor-title::placeholder { color: var(--csa-semantic-color-text-secondary); opacity: 1; }
 #editor-title:focus-visible { outline-offset: var(--csa-foundation-space-8); }
 .editor-subhead-field { margin-top: var(--csa-foundation-space-8); }
@@ -640,9 +643,10 @@ body:has(#new-project-dialog[open]) { overflow: hidden; }
 #rich-text-editor.ql-container { flex: 1; min-height: 0; height: 0; border: 0; font-family: inherit; font-size: var(--csa-foundation-font-size-16); }
 #rich-text-editor .ql-font-serif { font-family: var(--csa-foundation-font-family-editorial); font-optical-sizing: auto; }
 #rich-text-editor .ql-editor { min-height: 0; height: 100%; padding: var(--csa-foundation-space-20) var(--csa-foundation-space-38) var(--csa-foundation-space-60); overflow-y: auto; overscroll-behavior-y: contain; overflow-wrap: anywhere; color: var(--ink); font-family: var(--csa-semantic-typography-body-font-family); font-size: var(--csa-semantic-typography-body-font-size); line-height: var(--csa-semantic-typography-body-line-height); font-weight: var(--csa-semantic-typography-body-font-weight); letter-spacing: var(--csa-semantic-typography-body-letter-spacing); }
-/* Scroll the whole draft so its header and toolbar move with the story body. */
+/* The draft header scrolls away while formatting stays at the top of the editor. */
 @media screen and (min-width: token(foundation.breakpoint.desktop-start)) {
   .editor-document-content { overflow-y: auto; overscroll-behavior-y: contain; }
+  .editor-document-content > .editor-toolbar { position: sticky; top: 0; }
   #rich-text-editor.ql-container { flex: 1 0 auto; height: auto; }
   #rich-text-editor .ql-editor { height: auto; min-height: 100%; overflow: visible; }
   .editor-document-content:has(.editor-revision-loading:not([hidden])) { overflow: hidden; }
@@ -1449,6 +1453,7 @@ html:has(#home:not([hidden])) { scrollbar-gutter: stable; }
 .composer-tools-header h2 { flex: 1; min-width: 0; }
 .composer-tools-toggle { display: flex; align-items: center; gap: var(--csa-foundation-space-4); width: 100%; min-height: var(--csa-foundation-space-40); padding: 0; border: 0; border-radius: var(--csa-foundation-radius-4); background: transparent; color: inherit; font: inherit; text-align: left; }
 .composer-tools-toggle [data-collapse-chevron] { margin-left: auto; width: var(--csa-foundation-icon-size-20); height: var(--csa-foundation-icon-size-20); font-size: var(--csa-foundation-icon-size-20); }
+.composer-rail-header { display: none; }
 
 /* Destructive confirmations share secondary-button geometry. */
 .danger-button { display: inline-flex; align-items: center; justify-content: center; gap: var(--csa-foundation-space-8); height: var(--csa-component-button-height); min-height: var(--csa-component-button-height); padding: var(--csa-foundation-space-12) var(--csa-foundation-space-24); border: var(--csa-foundation-border-width-1) solid var(--csa-component-button-destructive-background); border-radius: var(--csa-component-button-radius); background: var(--csa-component-button-destructive-background); color: var(--csa-component-button-destructive-label); --disabled-button-background: var(--csa-component-button-destructive-disabled-background); --disabled-button-label: var(--csa-component-button-destructive-disabled-label); font-family: var(--csa-semantic-typography-secondary-button-font-family); font-size: var(--csa-semantic-typography-secondary-button-font-size); line-height: var(--csa-semantic-typography-secondary-button-line-height); font-weight: var(--csa-semantic-typography-secondary-button-font-weight); letter-spacing: var(--csa-semantic-typography-secondary-button-letter-spacing); }
@@ -1788,30 +1793,53 @@ body:has(.editorial-plan-review-dialog[open]) { overflow: hidden; }
 .project-distribution-form { min-width: 0; }
 .project-distribution-form .project-keywords-save { justify-content: center; }
 
-/* User-collapsed desktop panels become individual icon squares. */
+/* Desktop New Draft and Content share one connected scrolling drawer. */
 @media (min-width: token(foundation.breakpoint.desktop-start)) {
-  /* Keep reopened panels beside the editor instead of below it at laptop widths. */
-  body.showing-composer .composer { grid-template-columns: minmax(0, 1fr) var(--panel-width); }
-  body.showing-composer .composer .composer-rail { position: sticky; top: var(--workspace-outer-inset); align-self: start; grid-template-columns: minmax(0, 1fr); grid-template-rows: max-content minmax(var(--csa-foundation-size-220), 1fr); height: calc(100svh - 2 * var(--workspace-outer-inset)); min-height: 0; }
-  body.showing-composer .composer-panel[data-collapsed="true"] {
-    justify-self: end;
-    align-self: start;
-    width: var(--csa-component-navigation-rail-width);
-    height: var(--csa-component-navigation-rail-width);
-    min-height: var(--csa-component-navigation-rail-width);
-    max-height: var(--csa-component-navigation-rail-width);
-    padding: 0;
-    overflow: hidden;
-  }
-  body.showing-composer .composer-panel[data-collapsed="true"] > :is(.composer-tools-header, .composer-outputs-header) { width: 100%; height: 100%; min-height: 0; padding: 0; gap: 0; }
-  body.showing-composer .composer-panel[data-collapsed="true"] h2 { width: 100%; height: 100%; min-height: 0; }
-  body.showing-composer .composer-panel[data-collapsed="true"] .composer-tools-toggle { justify-content: center; width: 100%; height: 100%; min-height: 0; padding: 0; gap: 0; border-radius: inherit; }
-  body.showing-composer .composer-panel[data-collapsed="true"] .composer-tools-toggle > span:not(:first-child) { display: none; }
-  body.showing-composer .composer-panel[data-collapsed="true"] .composer-tools-toggle > .material-symbols-outlined:first-child { width: var(--csa-foundation-icon-size-24); height: var(--csa-foundation-icon-size-24); font-size: var(--csa-foundation-icon-size-24); }
-  body.showing-composer .composer-panel[data-collapsed="true"] .composer-tools-toggle:hover { background: var(--icon-hover-background); }
-  body.showing-composer .composer-panel[data-collapsed="true"] .composer-tools-toggle:focus-visible { outline-offset: calc(-1 * var(--csa-foundation-border-width-3)); }
-  body.showing-composer .composer-panel[data-collapsed="true"] > .panel-disclosure-body { visibility: hidden; pointer-events: none; }
+  /* Match the left drawer's motion while giving its space back to the editor. */
+  body.showing-composer .composer { grid-template-columns: minmax(0, 1fr) var(--panel-width); transition: grid-template-columns var(--csa-foundation-motion-duration-200) var(--csa-foundation-motion-easing-ease); }
+  body.showing-composer .composer .composer-rail { position: sticky; top: var(--workspace-outer-inset); align-self: start; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(3, max-content); align-content: start; gap: 0; height: calc(100svh - 2 * var(--workspace-outer-inset)); max-height: calc(100svh - 2 * var(--workspace-outer-inset)); min-height: 0; overflow-x: hidden; overflow-y: auto; overscroll-behavior-y: contain; border: var(--csa-foundation-border-width-1) solid var(--line); border-radius: var(--csa-component-navigation-radius); background: var(--csa-semantic-color-surface-panel); }
+  body.showing-composer .composer-rail-header { position: sticky; top: 0; z-index: var(--csa-foundation-layer-3); display: flex; align-items: center; justify-content: space-between; height: var(--csa-foundation-size-62); min-width: 0; padding-inline: var(--csa-foundation-space-20) var(--csa-foundation-space-8); background: var(--csa-semantic-color-surface-panel); }
+  body.showing-composer .composer-rail-title { display: flex; align-items: center; gap: var(--csa-foundation-space-4); margin: 0; color: var(--csa-semantic-color-text-primary); font-size: var(--csa-component-composer-panel-heading-font-size); line-height: var(--csa-component-composer-panel-heading-line-height); font-weight: var(--csa-foundation-font-weight-700); }
+  body.showing-composer .composer-rail-title .material-symbols-outlined { width: var(--csa-foundation-icon-size-20); height: var(--csa-foundation-icon-size-20); font-size: var(--csa-foundation-icon-size-20); }
+  body.showing-composer .composer-tools > .composer-tools-header { display: none; }
+  body.showing-composer .composer-rail-toggle { flex-shrink: 0; }
+  body.showing-composer .composer-rail-toggle [data-panel-collapse-icon] { width: var(--csa-foundation-icon-size-24); height: var(--csa-foundation-icon-size-24); font-size: var(--csa-foundation-icon-size-24); transform: scaleX(-1); }
+  body.showing-composer .composer-rail > .composer-panel { min-height: 0; border: 0; border-radius: 0; background: transparent; }
+  /* Count the centered header's lower inset toward the 24 px heading-to-field gap. */
+  body.showing-composer .composer-rail > .composer-tools { max-height: none; overflow: visible; padding-top: calc(var(--csa-foundation-space-24) - (var(--csa-foundation-size-62) - var(--csa-component-composer-panel-heading-line-height)) / 2); }
+  body.showing-composer .composer-rail #composer-variant-form > :is(.saved-drafts, .saved-drafts[hidden] + .composer-fields) { margin-top: 0; }
+  body.showing-composer .composer-rail #composer-variant-form { flex: none; overflow: visible; scrollbar-gutter: auto; }
+  body.showing-composer .composer-rail :is(.composer-outputs-body, .output-status-content, .output-list) { flex: none; }
+  body.showing-composer .composer-rail .output-list { overflow: visible; }
+  body.showing-composer .composer-rail .outputs-footer { margin-top: 0; }
+  body.showing-composer .composer-rail > .composer-outputs { border-top: var(--csa-foundation-border-width-1) solid var(--line); }
+  body.showing-composer .composer-outputs #toggle-content { display: none; }
+  body.showing-composer .composer-rail .mobile-panel-title { display: flex; align-items: center; gap: var(--csa-foundation-space-4); }
+  body.showing-composer .composer-rail > .composer-panel[data-collapsed="true"] { display: none; }
   body.showing-composer .composer:has(.composer-tools[data-collapsed="true"]):has(.composer-outputs[data-collapsed="true"]) { grid-template-columns: minmax(0, 1fr) var(--csa-component-navigation-rail-width); }
-  body.showing-composer .composer:has(.composer-tools[data-collapsed="true"]):has(.composer-outputs[data-collapsed="true"]) .composer-rail { position: sticky; top: var(--workspace-outer-inset); align-self: start; align-content: start; grid-template-columns: minmax(0, 1fr); grid-template-rows: repeat(2, max-content); gap: var(--workspace-panel-gap); height: auto; min-height: 0; }
+  body.showing-composer .composer:has(.composer-tools[data-collapsed="true"]):has(.composer-outputs[data-collapsed="true"]) .composer-rail { grid-template-rows: max-content; }
+  body.showing-composer .composer-rail:has(.composer-tools[data-collapsed="true"]) { cursor: url("./right-panel-expand-cursor.svg") var(--csa-component-navigation-cursor-hotspot) var(--csa-component-navigation-cursor-hotspot), w-resize; }
+  body.showing-composer .composer-rail:has(.composer-tools[data-collapsed="true"]) .composer-rail-header { justify-content: center; padding-inline: 0; border-bottom: 0; }
+  body.showing-composer .composer-rail:has(.composer-tools[data-collapsed="true"]) .composer-rail-title { display: none; }
+  body.showing-composer .composer-rail:has(.composer-tools[data-collapsed="true"]) [data-panel-collapse-icon] { transform: none; font-variation-settings: "FILL" var(--csa-component-icon-outline-fill), "wght" var(--csa-foundation-font-weight-400), "GRAD" var(--csa-component-icon-grade), "opsz" var(--csa-component-icon-optical-size); }
   body.showing-composer .composer:has(.composer-tools[data-collapsed="true"]):has(.composer-outputs[data-collapsed="true"]) :is(.material-editor, .editor-variant-tabs, .output-placeholder, .link-cards-panel, .workspace-search-panel) { max-width: none; }
 }
+@media (prefers-reduced-motion: reduce) {
+  body.showing-composer .composer { transition: none; }
+}
+
+/* Keep the editor expansion action visible beside horizontally scrolling draft details. */
+.editor-expand-button { display: none; }
+@media screen and (min-width: token(foundation.breakpoint.desktop-start)) {
+  /* Apply the scroll area's inset to the whole row so feedback and expand share a center. */
+  .editor-details-row { display: flex; align-items: center; gap: var(--csa-foundation-space-12); min-width: 0; margin-block: calc(-1 * var(--csa-foundation-space-8)) 0; }
+  .editor-details-row > .editor-variant-labels { flex: 1; margin-block: 0; }
+  .editor-expand-button { display: grid; place-items: center; flex: 0 0 var(--csa-foundation-space-40); width: var(--csa-foundation-space-40); height: var(--csa-foundation-space-40); padding: 0; border: 0; border-radius: var(--csa-foundation-radius-999); background: transparent; color: var(--csa-semantic-color-text-primary); }
+  .editor-expand-button:hover { background: var(--csa-semantic-color-surface-hover); }
+  .editor-expand-button .material-symbols-outlined { width: var(--csa-foundation-icon-size-24); height: var(--csa-foundation-icon-size-24); font-size: var(--csa-foundation-icon-size-24); }
+  body.editor-expanded { overflow: hidden; }
+  body.editor-expanded .composer-canvas { position: fixed; inset: var(--workspace-outer-inset); z-index: var(--csa-foundation-layer-30); --editor-frame-inset: var(--csa-foundation-space-0); background: var(--csa-semantic-color-background-canvas); }
+  body.editor-expanded .composer-canvas :is(.material-editor, .editor-variant-tabs) { width: 100%; max-width: none; padding-inline: 0; }
+  body.editor-expanded :is(#navigation-drawer, .composer-rail) { visibility: hidden; }
+}
+@media print { .editor-expand-button { display: none !important; } }

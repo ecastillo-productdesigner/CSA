@@ -167,8 +167,8 @@ function editorSetup(project, { addSourceQuery = null } = {}) {
     draftPreferenceValue: (key, value) => value || '',
     richEditor: { flush() { calls.flushed++; }, close() {}, open(current) { calls.editor.push(current); } },
     normalizeWordCount, populateDraftOptions() {}, toolDropdowns: { refresh() {} }, updateComposerActions() {}, renderOutputs(current) { calls.rendered.push(projectOutputs(current).filter(outputIsReady).map(output => output.id)); }, renderProjectSources() {},
-    requestAnimationFrame(callback) { callback(); }, setNewVariantCollapsed() {}, setContentCollapsed() {}, closeProfile() {},
-    sessionStorage: { setItem() {} }, window: { scrollTo() {} },
+    requestAnimationFrame(callback) { callback(); }, setNewVariantCollapsed() {}, setContentCollapsed() {}, restoreComposerPanels() {}, revealOutputRegion() {}, closeProfile() {},
+    sessionStorage: { setItem() {} }, window: { scrollTo() {}, matchMedia: () => ({ matches: false }) }, breakpointQuery: () => '',
   });
   runInContext([helpers,
     productionSection('function showSourceAdditionResults(', '\nfunction showProject('),

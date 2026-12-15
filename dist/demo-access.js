@@ -1,5 +1,5 @@
 import { initializeDemoAccess } from './demo-access-controller.js?v=20261207-design-system-access-2';
 
 initializeDemoAccess({
-  loadPage: () => import('./app.js?v=20261214-planning-fields'),
+  loadPage: () => import('./app.js?v=20261215-draft-scroll'),
 });

@@ -75,6 +75,7 @@ function createEditorSimilarityAnimation() {
 export function createMaterialEditor({ onSave, onSendToCms, onOpenCms = () => {}, onContentChange = () => {}, onToolbarChange = () => {}, onDirectionNoticeDismiss = () => {}, onDirectionAddSources = () => {}, onDirectionRequestRevision = () => {}, notify }) {
   const $ = (selector) => document.querySelector(selector);
   const root = $('#material-editor');
+  const documentContent = root.querySelector('.editor-document-content');
   const title = $('#editor-title');
   const shareText = $('#editor-share-text');
   const status = $('#editor-save-status');
@@ -150,6 +151,7 @@ export function createMaterialEditor({ onSave, onSendToCms, onOpenCms = () => {}
     const nextLoading = revisionBusy ? revisionLoading : similarityBusy ? similarityLoading : null;
     // Release the current surface before the next one captures visibility and inert state.
     if (activeLoading !== nextLoading) { activeLoading?.setBusy(false); activeLoading = nextLoading; }
+    if (busy) documentContent.scrollTop = 0;
     activeLoading?.setBusy(true, selectionKeys);
     if (busy) {
       setPanel('', false); directionMetadata.close(); metadata.close();
@@ -472,6 +474,7 @@ export function createMaterialEditor({ onSave, onSendToCms, onOpenCms = () => {}
       for (const key of ['format', 'audience', 'voice']) $(`#composer-${key}`).value = draftPreferenceValue(key, next.toolPreferences?.[key]);
       setPanel('', false); resizeTitle(); updateCounts(); updateToolbar(); updateFind();
       quill.root.scrollTop = 0;
+      documentContent.scrollTop = 0;
       loading = false; dirty = false;
       if (initializedShareText) scheduleSave();
       if (!next.draftText) title.focus();

@@ -5966,7 +5966,7 @@
       "category": "navigation",
       "value": "360px",
       "reference": "",
-      "description": "Implemented component measurement.",
+      "description": "Expanded navigation width when a Project Sources or Project Settings panel is open.",
       "status": "observed"
     },
     {
@@ -6094,6 +6094,18 @@
         "alpha": 1,
         "hex": "#404040"
       }
+    },
+    {
+      "name": "component.navigation.menu-width",
+      "designName": "component/navigation/menu-width",
+      "cssVariable": "--csa-component-navigation-menu-width",
+      "type": "dimension",
+      "layer": "component",
+      "category": "navigation",
+      "value": "240px",
+      "reference": "foundation.size.240",
+      "description": "Compact expanded desktop navigation width when Project Sources and Project Settings are closed.",
+      "status": "approved-update"
     },
     {
       "name": "component.layout.home-max-width",

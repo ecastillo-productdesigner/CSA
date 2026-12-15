@@ -29,7 +29,7 @@ import { createProfile } from './profile.js?v=20261026-drafting-card-size';
 import { createSearchExperience, sampleSearchSources } from './search.js?v=20261106-multi-publications';
 import { classifyProjectSearchInput } from './project-search-input.js?v=20261102-topic-search';
 import { createDashboard, normalizeProjectTitles, projectTitleFromSources } from './dashboard.js?v=20261120-chip-tooltips';
-import { createMaterialEditor } from './editor.js?v=20261210-project-keywords';
+import { createMaterialEditor } from './editor.js?v=20261215-draft-scroll';
 import { saveDocuments, downloadDocument, deleteDocuments } from './documents.js?v=20261026-drafting-card-size';
 import { removeProjectContent } from './project-deletion.js?v=20261026-drafting-card-size';
 import { createContentPreview } from './content-preview.js?v=20261026-drafting-card-size';
@@ -37,7 +37,7 @@ import { createProjectAudienceSuggestions } from './project-audience-suggestions
 import { createToolDropdowns } from './tool-dropdowns.js?v=20261210-export-options';
 import { populateDraftOptions, draftPreferenceValue, hasDraftSelection, getDraftOptions, setDraftOptionsContext } from './draft-options.js?v=20261119-trend-hunter';
 import { createNewProjectUpload } from './new-project-upload.js?v=20261117-word-count-popover';
-import { createRailNavigation } from './navigation.js?v=20261210-project-settings-fields';
+import { createRailNavigation } from './navigation.js?v=20261215-full-panels';
 import { createProjectSources } from './sources.js?v=20261106-own-material-source';
 import { createDraftSourcesPopover, draftSourcesFor } from './draft-sources-popover.js?v=20261120-chip-tooltips';
 import { outputLoadingSelectionKeys, projectOutputs, hasSelectedSources, customVariantName, initializeVariantNames, sampleVariant, outputIsReady, outputSourceCount, outputWordCount, selectedOutputs, selectedPendingOutputs, populateOutputContent, createOutputBadges, reviseSampleOutput, variantPanelState, renderOutputs as renderProjectOutputs } from './outputs.js?v=20261210-project-keywords';
@@ -1251,6 +1251,7 @@ function ensureComposerProject(allowEmpty = false) {
 }
 
 function setNewVariantCollapsed(collapsed, { animate = false } = {}) {
+  if (newDraftDisclosure.expanded === collapsed) richEditor.closeDirection();
   if (collapsed) { toolDropdowns.close(); savedDrafts.close(); }
   newDraftDisclosure.setExpanded(!collapsed, { animate });
 }
@@ -1263,7 +1264,8 @@ $('#toggle-new-variant').addEventListener('click', () => {
 });
 
 function setContentCollapsed(collapsed, { animate = false } = {}) {
-  if (collapsed) { contentCardEditing.close(); draftSourcesPopover.close(); richEditor.closeDirection(); }
+  if (contentDisclosure.expanded === collapsed) richEditor.closeDirection();
+  if (collapsed) { contentCardEditing.close(); draftSourcesPopover.close(); }
   contentDisclosure.setExpanded(!collapsed, { animate });
 }
 

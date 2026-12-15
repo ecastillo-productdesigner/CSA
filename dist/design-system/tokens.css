@@ -491,6 +491,7 @@
   --csa-component-navigation-cursor-background: var(--csa-semantic-color-surface-default);
   --csa-component-navigation-cursor-border: var(--csa-semantic-color-border-default);
   --csa-component-navigation-cursor-foreground: var(--csa-foundation-color-neutral-700);
+  --csa-component-navigation-menu-width: var(--csa-foundation-size-240);
   --csa-component-layout-home-max-width: 1260px;
   --csa-component-layout-switch-start-opacity: 0.35;
   --csa-component-layout-enter-cleanup: var(--csa-component-layout-home-enter-duration);
